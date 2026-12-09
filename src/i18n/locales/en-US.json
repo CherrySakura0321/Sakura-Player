@@ -2,7 +2,7 @@
   "themes": {
     "classicDescription": "The original Sakura Player layout",
     "liquidDescription": "Floating navigation and refractive glass",
-    "playerLayout": "Sakura Liquid",
+    "playerLayout": "Liquid",
     "toggleLyrics": "Toggle lyrics",
     "quality": {
       "auto": "Automatic",
@@ -1959,7 +1959,7 @@
     },
     "themePicker": {
       "label": "Application theme",
-      "description": "Choose Classic or Sakura Liquid"
+      "description": "Choose Classic or Liquid"
     },
     "themeRefraction": {
       "label": "Refraction",

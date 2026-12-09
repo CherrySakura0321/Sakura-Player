@@ -2,7 +2,7 @@
   "themes": {
     "classicDescription": "Sakura Player 的经典布局",
     "liquidDescription": "浮动导航与实时折射玻璃",
-    "playerLayout": "Sakura Liquid",
+    "playerLayout": "Liquid",
     "toggleLyrics": "切换歌词显示",
     "quality": {
       "auto": "自动",
@@ -1959,7 +1959,7 @@
     },
     "themePicker": {
       "label": "应用主题",
-      "description": "选择 Classic 或 Sakura Liquid"
+      "description": "选择 Classic 或 Liquid"
     },
     "themeRefraction": {
       "label": "折射强度",

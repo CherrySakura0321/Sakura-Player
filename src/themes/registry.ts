@@ -131,7 +131,7 @@ export const themeRegistry = {
     },
   },
   "sakura-liquid": {
-    label: "Sakura Liquid",
+    label: "Liquid",
     descriptionKey: "themes.liquidDescription",
     preview: "liquid",
     capabilities: { imageForcesDark: false, optics: true, compactDock: true, customShell: true },

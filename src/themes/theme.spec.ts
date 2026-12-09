@@ -50,11 +50,34 @@ describe("主题注册与迁移", () => {
   it("只识别已注册的稳定 ID，并给每套主题提供独立默认配置", () => {
     expect(themeIds).toEqual(["classic", "sakura-liquid"]);
     expect(isThemeId("__proto__")).toBe(false);
+    expect(getTheme("classic").label).toBe("Classic");
+    expect(getTheme("sakura-liquid").label).toBe("Liquid");
     expect(getTheme("classic").capabilities.imageForcesDark).toBe(true);
     expect(getTheme("sakura-liquid").player?.id).toBe("liquid");
     expect(deserializeTheme("{}").profiles.classic.imageBackground).not.toBe(
       deserializeTheme("{}").profiles["sakura-liquid"].imageBackground,
     );
+  });
+
+  it("更名后沿用原有主题 ID 与独立配置，不持久化显示名", () => {
+    const saved = {
+      version: 1,
+      themeId: "sakura-liquid",
+      profiles: {
+        "sakura-liquid": {
+          mode: "dark",
+          customColor: "#345678",
+          options: { motion: "reduced" },
+        },
+      },
+    };
+    const restored = deserializeTheme(JSON.stringify(saved));
+    expect(restored.themeId).toBe("sakura-liquid");
+    expect(getTheme(restored.themeId).label).toBe("Liquid");
+    const persisted = JSON.parse(serializeTheme(restored));
+    expect(persisted).toMatchObject(saved);
+    expect(persisted).not.toHaveProperty("label");
+    expect(persisted.profiles["sakura-liquid"]).not.toHaveProperty("label");
   });
 
   it("旧版外观原样进入 Classic，并保留该主题的图片暗色行为", () => {

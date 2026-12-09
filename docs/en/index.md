@@ -43,8 +43,8 @@ features:
     link: /en/integrations
     linkText: Services and recognition
   - icon: 🎨
-    title: Classic and Sakura Liquid
-    details: Switch between the original layout and a theme with refractive glass. Each theme saves its appearance settings independently, and Sakura Liquid adds its own full-screen layout.
+    title: Classic and Liquid
+    details: Switch between the original layout and a theme with refractive glass. Each theme saves its appearance settings independently, and Liquid adds its own full-screen layout.
     link: /en/playback#sakura-liquid-theme
     linkText: Switch themes and adjust the glass
   - icon: 🧩

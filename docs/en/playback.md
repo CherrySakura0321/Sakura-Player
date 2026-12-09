@@ -76,13 +76,13 @@ Select **Analyze spectrum** to sample a local audio file. A high-frequency cutof
 
 Linux shortcuts and floating windows can depend on the desktop environment. See [Wayland compatibility](/en/troubleshooting/wayland).
 
-## Sakura Liquid theme
+## Liquid theme {#sakura-liquid-theme}
 
-In **Settings → Appearance → Theme → Application theme**, select **Sakura Liquid**. The floating playback bar and full-screen controls can refract the track list and lyrics as they scroll underneath. Classic and Sakura Liquid save their appearance and layout settings independently, so switching themes restores the selected profile.
+In **Settings → Appearance → Theme → Application theme**, select **Liquid**. The floating playback bar and full-screen controls can refract the track list and lyrics as they scroll underneath. Classic and Liquid save their appearance and layout settings independently, so switching themes restores the selected profile.
 
 Open **Glass and motion** to adjust refraction, glass transparency, rendering quality, and theme motion. Auto adapts to device capabilities, Balanced limits refraction to key surfaces, and Low Power uses opaque surfaces. When refraction is unavailable, the theme uses frosted or opaque surfaces depending on rendering support. System high contrast uses opaque surfaces. This section also shows the active material. Theme motion follows system and app reduced-motion preferences.
 
-Under **Appearance → Player → Player Layout**, choose the Sakura Liquid full-screen layout or keep using any of the other layouts.
+Under **Appearance → Player → Player Layout**, choose the Liquid full-screen layout or keep using any of the other layouts.
 
 ## Animated covers
 

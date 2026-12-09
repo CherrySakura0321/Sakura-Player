@@ -44,8 +44,8 @@ features:
     link: /integrations
     linkText: 服务与听歌识曲
   - icon: 🎨
-    title: Classic 与 Sakura Liquid
-    details: 可在经典布局与实时折射玻璃主题之间切换。各主题独立保存外观配置，Sakura Liquid 提供专用全屏布局。
+    title: Classic 与 Liquid
+    details: 可在经典布局与实时折射玻璃主题之间切换。各主题独立保存外观配置，Liquid 提供专用全屏布局。
     link: /playback#sakura-liquid-主题
     linkText: 切换主题与调整材质
   - icon: 🧩
