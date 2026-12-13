@@ -194,6 +194,23 @@ const config: Configuration = {
   appImage: {
     artifactName: "${name}-${version}-${arch}.${ext}",
   },
+  deb: {
+    depends: [
+      "libgtk-3-0",
+      "libnotify4",
+      "libnss3",
+      "libxss1",
+      "libxtst6",
+      "xdg-utils",
+      "libatspi2.0-0",
+      "libuuid1",
+      "libsecret-1-0",
+      "libpipewire-0.3-0t64 | libpipewire-0.3-0",
+    ],
+  },
+  rpm: {
+    fpm: ["--depends", "libpipewire-0.3.so.0()(64bit)"],
+  },
   pacman: {
     artifactName: "${name}-${version}-${arch}.${ext}",
     depends: [
@@ -205,6 +222,7 @@ const config: Configuration = {
       "xdg-utils",
       "at-spi2-core",
       "libsecret",
+      "libpipewire",
     ],
   },
   npmRebuild: false,
