@@ -10,6 +10,9 @@ const trackDb = localforage.createInstance({ name: "splayer", storeName: "librar
 /** 本地喜欢 id 在 trackDb 内的持久化 key */
 const LIKED_IDS_KEY = "liked-ids";
 
+/** 音乐库和文件夹页面共用的自动扫描间隔 */
+const AUTO_SCAN_INTERVAL_MS = 5 * 60 * 1000;
+
 export const useLibraryStore = defineStore("library", () => {
   /** 曲目列表 */
   const tracks = shallowRef<Track[]>([]);
@@ -27,6 +30,9 @@ export const useLibraryStore = defineStore("library", () => {
   const likedOrderedIds = shallowRef<string[]>([]);
   /** 本地红心 id 集合 */
   const likedIdSet = shallowRef<Set<string>>(new Set());
+  let pendingLoad: Promise<void> | undefined;
+  let lastScanCompletedAt = 0;
+  let tracksInSync = false;
   let likedLoadPromise: Promise<void> | undefined;
 
   /** 恢复本地收藏，启动与曲库加载共用一次读取 */
@@ -118,7 +124,7 @@ export const useLibraryStore = defineStore("library", () => {
   };
 
   /** 从缓存和主进程加载曲目与目录，确保本地收藏已恢复 */
-  const load = async (): Promise<void> => {
+  const loadLibrary = async (): Promise<void> => {
     // 先从 IndexedDB 读缓存，立即渲染
     const [cached] = await Promise.all([
       trackDb.getItem<Track[]>("tracks").catch(() => null),
@@ -130,6 +136,7 @@ export const useLibraryStore = defineStore("library", () => {
       window.api.library.getTracks(),
       window.api.library.getScanDirs(),
     ]);
+    tracksInSync = Boolean(tracksRes.success && tracksRes.data);
     if (tracksRes.success && tracksRes.data) {
       tracks.value = tracksRes.data;
       cacheTracks(tracksRes.data);
@@ -140,9 +147,19 @@ export const useLibraryStore = defineStore("library", () => {
     loadArtistAvatars();
   };
 
-  /** 开始扫描 */
+  /** 两个页面同时初始化时共享一次曲库读取 */
+  const load = (): Promise<void> =>
+    (pendingLoad ??= loadLibrary().finally(() => {
+      pendingLoad = undefined;
+    }));
+
+  /**
+   * 发起扫描并复用正在运行的任务
+   * @param incremental - 是否跳过未变化的文件
+   */
   const startScan = async (incremental = true): Promise<void> => {
     if (scanning.value) return;
+    subscribeScanProgress();
     scanning.value = true;
     scanProgress.value = { phase: "scanning", total: 0, scanned: 0 };
     try {
@@ -160,6 +177,8 @@ export const useLibraryStore = defineStore("library", () => {
   /** 取消扫描 */
   const cancelScan = async (): Promise<void> => {
     await window.api.library.cancelScan();
+    tracksInSync = false;
+    lastScanCompletedAt = 0;
     scanning.value = false;
     scanProgress.value = null;
   };
@@ -170,6 +189,7 @@ export const useLibraryStore = defineStore("library", () => {
     // 嵌套目录由主进程在写入前拒绝，成功才同步到本地列表
     if (res.success) {
       scanDirs.value = [...scanDirs.value, res.data as string];
+      lastScanCompletedAt = 0;
     }
     return res;
   };
@@ -193,29 +213,45 @@ export const useLibraryStore = defineStore("library", () => {
 
   let unsubscribe: (() => void) | null = null;
 
-  /** 监听扫描进度 */
+  /** 共享扫描监听，已有最新曲目且本轮无变更时复用列表 */
   const subscribeScanProgress = (): void => {
-    unsubscribe?.();
+    if (unsubscribe) return;
     unsubscribe = window.api.library.onScanProgress((data) => {
       scanProgress.value = data;
       if (data.phase === "done") {
+        if (scanning.value) lastScanCompletedAt = Date.now();
         scanning.value = false;
-        window.api.library.getTracks().then((res) => {
-          if (res.success && res.data) {
-            tracks.value = res.data;
-            cacheTracks(res.data);
-            loadArtistAvatars();
-          }
-        });
+        if (data.hasChanges === false && tracksInSync) return;
+        tracksInSync = false;
+        window.api.library
+          .getTracks()
+          .then((res) => {
+            if (res.success && res.data) {
+              tracks.value = res.data;
+              cacheTracks(res.data);
+              tracksInSync = true;
+              loadArtistAvatars();
+            }
+          })
+          .catch(() => {});
       } else if (data.phase === "error") {
         scanning.value = false;
       }
     });
   };
 
-  const unsubscribeScanProgress = (): void => {
-    unsubscribe?.();
-    unsubscribe = null;
+  onScopeDispose(() => unsubscribe?.());
+
+  /** 进入曲库页面时复用近期结果，过期后才启动自动扫描 */
+  const loadAndScan = async (): Promise<void> => {
+    if (!initialized.value) await load();
+    const elapsed = Date.now() - lastScanCompletedAt;
+    if (
+      scanDirs.value.length > 0 &&
+      (!tracksInSync || elapsed < 0 || elapsed >= AUTO_SCAN_INTERVAL_MS)
+    ) {
+      await startScan(tracks.value.length > 0);
+    }
   };
 
   /** 删除曲目文件并刷新列表 */
@@ -351,8 +387,7 @@ export const useLibraryStore = defineStore("library", () => {
     cancelScan,
     addScanDir,
     removeScanDir,
-    subscribeScanProgress,
-    unsubscribeScanProgress,
+    loadAndScan,
     deleteTracks,
     applyTrackUpdates,
     getArtistAvatar,

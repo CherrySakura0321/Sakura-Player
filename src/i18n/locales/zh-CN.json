@@ -1015,6 +1015,7 @@
     "noLocalDataHint": "前往音乐库添加歌曲后将自动聚合",
     "goLibrary": "前往音乐库",
     "addFolder": "添加文件夹",
+    "refresh": "刷新音乐库",
     "scanAll": "全量扫描",
     "scanning": "正在扫描...",
     "scanProgress": "正在扫描 {scanned}/{total}",
@@ -1705,6 +1706,8 @@
       "left": "居左",
       "center": "居中",
       "right": "居右",
+      "top": "靠上",
+      "bottom": "靠下",
       "justify": "两端对齐"
     },
     "desktopLyricWordByWord": {

@@ -7,6 +7,7 @@ import { t } from "@main/utils/i18n";
 import { trayLog } from "@main/utils/logger";
 import {
   toggleDesktopLyricWindow,
+  toggleDesktopLyricLock,
   toggleDynamicIslandWindow,
   toggleTaskbarLyricWindow,
   focusMainWindow,
@@ -22,6 +23,7 @@ let liked = false;
 let repeatMode: RepeatMode = "list";
 let shuffleMode: ShuffleMode = "off";
 let desktopLyricOpen = false;
+let desktopLyricLocked = false;
 let dynamicIslandOpen = false;
 let taskbarLyricOpen = false;
 let desktopPetOpen = false;
@@ -116,6 +118,14 @@ const buildMenu = (): Menu => {
       icon: menuIcon("lyric"),
       click: () => toggleDesktopLyricWindow(),
     },
+    ...(desktopLyricOpen
+      ? [
+          {
+            label: desktopLyricLocked ? t("unlockDesktopLyric") : t("lockDesktopLyric"),
+            click: () => toggleDesktopLyricLock(),
+          },
+        ]
+      : []),
     {
       label: dynamicIslandOpen ? t("closeDynamicIsland") : t("openDynamicIsland"),
       icon: menuIcon("lyric"),
@@ -223,6 +233,16 @@ export const setTrayLikeState = (value: boolean): void => {
 export const setTrayDesktopLyric = (open: boolean): void => {
   if (desktopLyricOpen === open) return;
   desktopLyricOpen = open;
+  refreshTray();
+};
+
+/**
+ * 同步桌面歌词锁定状态到托盘
+ * @param locked - 是否已锁定
+ */
+export const setTrayDesktopLyricLocked = (locked: boolean): void => {
+  if (desktopLyricLocked === locked) return;
+  desktopLyricLocked = locked;
   refreshTray();
 };
 

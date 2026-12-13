@@ -182,6 +182,7 @@ export const registerConfigIpc = (): void => {
     store.clear();
     syncCompanionConfig();
     broadcast("companion:configChange", store.get("companion"));
+    applyDesktopLyricLock(store.get("desktopLyric.locked"));
     applyDesktopLyricAlwaysOnTop(store.get("desktopLyric.alwaysOnTop"));
     applyDynamicIslandAlwaysOnTop(store.get("dynamicIsland.alwaysOnTop"));
     broadcast("desktopLyric:configChange", store.get("desktopLyric"));
@@ -198,6 +199,7 @@ export const registerConfigIpc = (): void => {
     store.replaceAll(payload);
     syncCompanionConfig();
     broadcast("companion:configChange", store.get("companion"));
+    applyDesktopLyricLock(store.get("desktopLyric.locked"));
     applyDesktopLyricAlwaysOnTop(store.get("desktopLyric.alwaysOnTop"));
     applyDynamicIslandAlwaysOnTop(store.get("dynamicIsland.alwaysOnTop"));
     broadcast("desktopLyric:configChange", store.get("desktopLyric"));

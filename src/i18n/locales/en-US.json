@@ -1015,6 +1015,7 @@
     "noLocalDataHint": "Add songs to your library to see them aggregated here",
     "goLibrary": "Go to Library",
     "addFolder": "Add Folder",
+    "refresh": "Refresh library",
     "scanAll": "Full Scan",
     "scanning": "Scanning...",
     "scanProgress": "Scanning {scanned}/{total}",
@@ -1705,6 +1706,8 @@
       "left": "Left",
       "center": "Center",
       "right": "Right",
+      "top": "Top",
+      "bottom": "Bottom",
       "justify": "Justify"
     },
     "desktopLyricWordByWord": {

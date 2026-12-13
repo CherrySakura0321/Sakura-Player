@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   callbacks: [] as ((event: JsScanEvent) => void)[],
   cancelScan: vi.fn(),
   getAllTracks: vi.fn(),
+  embedded: vi.fn(() => [] as { path: string; embedded_cue: string }[]),
   upsertTracks: vi.fn(),
   readCue: vi.fn(),
   broadcast: vi.fn(),
@@ -26,7 +27,7 @@ vi.mock("@main/database", () => ({
   deleteTracksByPaths: vi.fn(),
   getAllTracks: mocks.getAllTracks,
   getCueTrackPathsByDirs: () => [],
-  getEmbeddedCueSheets: () => [],
+  getEmbeddedCueSheets: mocks.embedded,
   getFileRecords: () => [],
   upsertTracks: mocks.upsertTracks,
 }));
@@ -56,6 +57,34 @@ describe("扫描收尾", () => {
   });
 
   afterEach(() => cancelScan());
+
+  it("无 CUE 且音频未变化时跳过全库查询，删除文件后通知刷新", async () => {
+    for (const removedPaths of [[], [filePath]]) {
+      startScan([dir]);
+      mocks.callbacks.at(-1)!({ ...done, cueFiles: [], removedPaths });
+      await vi.waitFor(() => expect(isScanning()).toBe(false));
+      expect(mocks.broadcast).toHaveBeenLastCalledWith(
+        "library:scanProgress",
+        expect.objectContaining({ phase: "done", hasChanges: !!removedPaths.length }),
+      );
+    }
+    expect(mocks.getAllTracks).not.toHaveBeenCalled();
+  });
+
+  it("仅含内嵌 CUE 时仍生成分轨并通知刷新", async () => {
+    mocks.embedded.mockReturnValueOnce([{ path: filePath, embedded_cue: content }]);
+    mocks.getAllTracks.mockReturnValueOnce([
+      { id: "album", path: filePath, duration: 30000, artists: [] },
+    ]);
+    startScan([dir]);
+    mocks.callbacks[0]({ ...done, cueFiles: [] });
+    await vi.waitFor(() => expect(isScanning()).toBe(false));
+    expect(mocks.upsertTracks).toHaveBeenCalledOnce();
+    expect(mocks.broadcast).toHaveBeenCalledWith(
+      "library:scanProgress",
+      expect.objectContaining({ hasChanges: true }),
+    );
+  });
 
   it("取消的旧扫描不能写库或结束已启动的新任务", async () => {
     let finishRead!: (text: string) => void;

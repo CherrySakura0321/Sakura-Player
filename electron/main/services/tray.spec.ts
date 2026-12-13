@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   destroy: vi.fn(),
   on: vi.fn(),
   toggleDesktopPet: vi.fn(),
+  toggleDesktopLyricLock: vi.fn(),
   loadThemedIcon: vi.fn((_dir: string, name: string) => ({ iconName: name })),
 }));
 
@@ -36,6 +37,7 @@ vi.mock("@main/utils/icon", () => ({
 }));
 vi.mock("@main/utils/logger", () => ({ trayLog: { info: vi.fn() } }));
 vi.mock("@main/window", () => ({
+  toggleDesktopLyricLock: mocks.toggleDesktopLyricLock,
   toggleDesktopLyricWindow: vi.fn(),
   toggleDynamicIslandWindow: vi.fn(),
   toggleTaskbarLyricWindow: vi.fn(),
@@ -46,9 +48,16 @@ vi.mock("@main/services/companion", () => ({
 }));
 
 import { setLocale } from "@main/utils/i18n";
-import { destroyTray, initTray, refreshTray, setTrayDesktopPet } from "./tray";
+import {
+  destroyTray,
+  initTray,
+  refreshTray,
+  setTrayDesktopLyric,
+  setTrayDesktopLyricLocked,
+  setTrayDesktopPet,
+} from "./tray";
 
-describe("托盘菜单桌面宠物开关", () => {
+describe("托盘菜单", () => {
   beforeEach(() => {
     mocks.templates.length = 0;
     mocks.setContextMenu.mockClear();
@@ -61,8 +70,29 @@ describe("托盘菜单桌面宠物开关", () => {
 
   afterEach(() => {
     setTrayDesktopPet(false);
+    setTrayDesktopLyric(false);
+    setTrayDesktopLyricLocked(false);
     destroyTray();
     setLocale("zh-CN");
+  });
+
+  it("桌面歌词打开后才能从托盘切换锁定，菜单跟随配置和语言更新", () => {
+    expect(mocks.templates.at(-1)?.some((item) => item.label === "锁定桌面歌词")).toBe(false);
+    setTrayDesktopLyric(true);
+    const lock = mocks.templates.at(-1)?.find((item) => item.label === "锁定桌面歌词");
+    lock?.click?.({} as never, undefined, {} as never);
+    expect(mocks.toggleDesktopLyricLock).toHaveBeenCalledOnce();
+    setTrayDesktopLyricLocked(true);
+    expect(mocks.templates.at(-1)?.some((item) => item.label === "解锁桌面歌词")).toBe(true);
+    setLocale("en-US");
+    refreshTray();
+    expect(mocks.templates.at(-1)?.some((item) => item.label === "Unlock Desktop Lyric")).toBe(
+      true,
+    );
+    setTrayDesktopLyric(false);
+    expect(mocks.templates.at(-1)?.some((item) => item.label === "Unlock Desktop Lyric")).toBe(
+      false,
+    );
   });
 
   it("在任务栏歌词下方提供桌面宠物开关并同步文案与点击事件", () => {

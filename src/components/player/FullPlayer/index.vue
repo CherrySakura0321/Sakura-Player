@@ -200,7 +200,10 @@ provide(fullPlayerContextKey, {
         v-show="isPlayerExpanded"
         class="player-panel fixed inset-0 z-200 overflow-hidden text-cover"
         :class="immersive ? 'cursor-none [&_*]:!cursor-none' : ''"
-        style="--lp-color: rgb(var(--s-cover))"
+        :style="{
+          '--lp-color': 'rgb(var(--s-cover))',
+          '--danmaku-bottom': danmakuActive ? 3.5 + 1.5 * danmakuLanes + 'rem' : undefined,
+        }"
         @mouseenter="onPlayerMouseEnter"
         @mousemove="onMainMove"
         @mouseleave="onPlayerMouseLeave"

@@ -3,7 +3,7 @@ import { join } from "path";
 import { is } from "@electron-toolkit/utils";
 import { createAlwaysOnTopKeeper, overlayWindowType, type AlwaysOnTopKeeper } from "./alwaysOnTop";
 import { createWindow } from "./create";
-import { setTrayDesktopLyric } from "@main/services/tray";
+import { setTrayDesktopLyric, setTrayDesktopLyricLocked } from "@main/services/tray";
 import { store } from "@main/store";
 import { broadcast } from "@main/utils/broadcast";
 import { isLinux, isWin } from "@main/utils/config";
@@ -129,14 +129,27 @@ const saveWindowState = (): void => {
 
 /**
  * 应用锁定状态
- * @param locked 是否锁定
+ * @param locked - 是否锁定
  */
 export const applyDesktopLyricLock = (locked: boolean): void => {
+  setTrayDesktopLyricLocked(locked);
   const win = getDesktopLyricWindow();
   if (!win) return;
   win.setMovable(!locked);
   win.setResizable(!locked);
   syncMousePassthrough();
+};
+
+/**
+ * 切换桌面歌词锁定状态，并同步持久化配置、窗口与系统托盘
+ * @returns 切换后的锁定状态
+ */
+export const toggleDesktopLyricLock = (): boolean => {
+  const next = !store.get("desktopLyric").locked;
+  store.set("desktopLyric.locked", next);
+  applyDesktopLyricLock(next);
+  broadcast("desktopLyric:configChange", store.get("desktopLyric"));
+  return next;
 };
 
 /**
@@ -381,6 +394,7 @@ export const createDesktopLyricWindow = (): BrowserWindow => {
   });
 
   /** 设置托盘图标 */
+  setTrayDesktopLyricLocked(config.locked);
   setTrayDesktopLyric(true);
   broadcast("desktopLyric:visibilityChange", true);
   store.set("windowStates.desktopLyric.visible", true);

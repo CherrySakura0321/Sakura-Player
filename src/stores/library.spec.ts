@@ -54,6 +54,37 @@ describe("本地歌曲收藏", () => {
 });
 
 describe("曲库扫描目录", () => {
+  it("跨页共用扫描和监听，手动刷新不受自动扫描间隔限制", async () => {
+    const unsubscribe = vi.fn();
+    const onScanProgress = vi.fn(
+      (_listener: Parameters<typeof window.api.library.onScanProgress>[0]) => unsubscribe,
+    );
+    const scan = vi.fn().mockResolvedValue({ success: true });
+    mocks.getItem.mockResolvedValue(null);
+    mocks.setItem.mockResolvedValue(undefined);
+    Object.assign(window.api.library, {
+      scan,
+      onScanProgress,
+      getScanDirs: async () => ({ success: true, data: ["C:/music"] }),
+    });
+    const { useLibraryStore } = await import("./library");
+    const store = useLibraryStore();
+    await Promise.all([store.loadAndScan(), store.loadAndScan()]);
+    const notify = onScanProgress.mock.calls[0][0];
+    notify({ phase: "done", total: 1, scanned: 1, hasChanges: false });
+    await store.loadAndScan();
+    expect(scan).toHaveBeenCalledOnce();
+    expect(window.api.library.getTracks).toHaveBeenCalledOnce();
+    await store.startScan();
+    notify({ phase: "done", total: 2, scanned: 2, hasChanges: true });
+    await Promise.resolve();
+    expect(window.api.library.getTracks).toHaveBeenCalledTimes(2);
+    expect(scan).toHaveBeenCalledTimes(2);
+    expect(onScanProgress).toHaveBeenCalledOnce();
+    store.$dispose();
+    expect(unsubscribe).toHaveBeenCalledOnce();
+  });
+
   it("添加成功时同步到本地列表且不触发移除", async () => {
     mocks.addScanDir.mockResolvedValue({ success: true, data: "C:/music" });
     const { useLibraryStore } = await import("./library");

@@ -11,6 +11,7 @@ const mocks = vi.hoisted(() => ({
   replaceAll: vi.fn(),
   sync: vi.fn(),
   syncDynamicIslandVisibility: vi.fn(),
+  applyDesktopLyricLock: vi.fn(),
   applyDesktopLyricAlwaysOnTop: vi.fn(),
   applyDynamicIslandAlwaysOnTop: vi.fn(),
   syncCompanion: vi.fn(),
@@ -43,6 +44,7 @@ vi.mock("@main/services/lastfm", () => ({}));
 vi.mock("@main/services/engine", () => ({}));
 vi.mock("@main/window", () => ({
   syncDynamicIslandVisibility: mocks.syncDynamicIslandVisibility,
+  applyDesktopLyricLock: mocks.applyDesktopLyricLock,
   applyDesktopLyricAlwaysOnTop: mocks.applyDesktopLyricAlwaysOnTop,
   applyDynamicIslandAlwaysOnTop: mocks.applyDynamicIslandAlwaysOnTop,
 }));
@@ -102,7 +104,7 @@ describe("更新配置入口", () => {
     ["config:replaceAll", [null, { dynamicIsland: { hideWhenPaused: false } }]],
   ] as const)("%s 后重新应用暂停隐藏、置顶、陪伴广播与电源策略", (channel, args) => {
     const companion = { enabled: false, showAvatar: true };
-    const desktopLyric = { alwaysOnTop: true };
+    const desktopLyric = { alwaysOnTop: true, locked: true };
     const dynamicIsland = { alwaysOnTop: false };
     mocks.get.mockImplementation(
       (key: string) =>
@@ -110,15 +112,18 @@ describe("更新配置入口", () => {
           companion,
           desktopLyric,
           dynamicIsland,
+          "desktopLyric.locked": desktopLyric.locked,
           "desktopLyric.alwaysOnTop": desktopLyric.alwaysOnTop,
           "dynamicIsland.alwaysOnTop": dynamicIsland.alwaysOnTop,
         })[key],
     );
     mocks.broadcast.mockClear();
+    mocks.applyDesktopLyricLock.mockClear();
     mocks.applyDesktopLyricAlwaysOnTop.mockClear();
     mocks.applyDynamicIslandAlwaysOnTop.mockClear();
     mocks.handlers.get(channel)!(...args);
     expect(mocks.syncDynamicIslandVisibility).toHaveBeenCalledOnce();
+    expect(mocks.applyDesktopLyricLock).toHaveBeenCalledExactlyOnceWith(true);
     expect(mocks.applyDesktopLyricAlwaysOnTop).toHaveBeenCalledExactlyOnceWith(true);
     expect(mocks.applyDynamicIslandAlwaysOnTop).toHaveBeenCalledExactlyOnceWith(false);
     expect(mocks.refreshPowerBlocker).toHaveBeenCalledOnce();

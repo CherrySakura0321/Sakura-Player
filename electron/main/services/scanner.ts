@@ -73,17 +73,18 @@ export const scannedToUpsert = (track: JsScannedTrack): UpsertTrack => {
  * @param dirs - 本次扫描目录
  * @param unavailableDirs - 本次无法遍历的目录
  * @param generation - 允许写入曲库的扫描代次
+ * @returns 分轨数量以及是否发生写入或删除
  */
 const syncCueTracks = async (
   cueFiles: string[],
   dirs: string[],
   unavailableDirs: string[],
   generation: number,
-): Promise<number> => {
+): Promise<{ count: number; hasChanges: boolean }> => {
   const sheets: { path: string; content: string; mtime: number; ctime: number }[] = [];
   const unreadable = new Set<string>();
   for (const cuePath of cueFiles) {
-    if (!isCurrentScan(generation)) return 0;
+    if (!isCurrentScan(generation)) return { count: 0, hasChanges: false };
     try {
       const stat = await fs.stat(cuePath);
       const content = await readFileAutoEncoding(cuePath);
@@ -93,10 +94,11 @@ const syncCueTracks = async (
       unreadable.add(pathKey(cuePath));
     }
   }
-  if (!isCurrentScan(generation)) return 0;
+  if (!isCurrentScan(generation)) return { count: 0, hasChanges: false };
 
   // 从读取已经结束的快照继承标签，避免覆盖等待 CUE 期间保存的新封面
-  const allTracks = getAllTracks();
+  const embedded = getEmbeddedCueSheets();
+  const allTracks = cueFiles.length || embedded.length ? getAllTracks() : [];
   // 真实音频文件
   const audioByPath = new Map(
     allTracks.flatMap((track) =>
@@ -156,7 +158,7 @@ const syncCueTracks = async (
   const directoryKeys = dirs.map(
     (dir) => pathKey(dir) + (pathKey(dir).endsWith(path.sep) ? "" : path.sep),
   );
-  for (const row of getEmbeddedCueSheets()) {
+  for (const row of embedded) {
     const key = pathKey(row.path);
     if (referencedAudio.has(key) || !directoryKeys.some((dir) => key.startsWith(dir))) continue;
     const audio = audioByPath.get(key);
@@ -177,7 +179,7 @@ const syncCueTracks = async (
     return !unavailableDirs.some((dir) => realCuePath.startsWith(dir));
   });
   if (stalePaths.length > 0) deleteTracksByPaths(stalePaths);
-  return nextPaths.size;
+  return { count: nextPaths.size, hasChanges: upserts.length > 0 || stalePaths.length > 0 };
 };
 
 /**
@@ -185,17 +187,19 @@ const syncCueTracks = async (
  * @param dirs - 本次扫描目录
  * @param event - 原生扫描完成事件
  * @param generation - 允许写回的扫描代次
+ * @param hasAudioUpdates - 本轮是否写入了音频记录
  */
 const finishScan = async (
   dirs: string[],
   event: JsScanEvent,
   generation: number,
+  hasAudioUpdates: boolean,
 ): Promise<void> => {
   if (event.removedPaths && event.removedPaths.length > 0) {
     deleteTracksByPaths(event.removedPaths);
     libraryLog.info(`清理 ${event.removedPaths.length} 个已删除文件`);
   }
-  const cueCount = await syncCueTracks(
+  const cue = await syncCueTracks(
     event.cueFiles ?? [],
     dirs,
     event.unavailableDirs ?? [],
@@ -207,8 +211,9 @@ const finishScan = async (
     phase: "done",
     total: event.total,
     scanned: event.scanned,
+    hasChanges: hasAudioUpdates || !!event.removedPaths?.length || cue.hasChanges,
   });
-  libraryLog.info(`扫描完成: ${event.scanned}/${event.total} 个文件，CUE 分轨 ${cueCount} 首`);
+  libraryLog.info(`扫描完成: ${event.scanned}/${event.total} 个文件，CUE 分轨 ${cue.count} 首`);
 };
 
 /** 是否正在扫描 */
@@ -216,8 +221,8 @@ export const isScanning = (): boolean => scanning;
 
 /**
  * 开始扫描
- * @param dirs 扫描目录列表
- * @param incremental 是否增量扫描（跳过未变化的文件）
+ * @param dirs - 扫描目录列表
+ * @param incremental - 是否增量扫描（跳过未变化的文件）
  */
 export const startScan = (dirs: string[], incremental = true): void => {
   if (scanning) {
@@ -234,6 +239,7 @@ export const startScan = (dirs: string[], incremental = true): void => {
   scanning = true;
   const generation = ++scanGeneration;
   const scannedBefore = Date.now();
+  let hasAudioUpdates = false;
   libraryLog.info(`开始扫描 ${dirs.length} 个目录 (增量=${incremental})`);
 
   // 增量扫描时传入已有文件记录，Rust 端会比对 mtime/size 跳过未变化的文件
@@ -247,6 +253,7 @@ export const startScan = (dirs: string[], incremental = true): void => {
             // 批量写入数据库
             if (event.tracks && event.tracks.length > 0) {
               upsertTracks(event.tracks.map(scannedToUpsert), scannedBefore);
+              hasAudioUpdates = true;
             }
             broadcast("library:scanProgress", {
               phase: "scanning",
@@ -257,7 +264,7 @@ export const startScan = (dirs: string[], incremental = true): void => {
             break;
           }
           case "done": {
-            void finishScan(dirs, event, generation).catch((error) => {
+            void finishScan(dirs, event, generation, hasAudioUpdates).catch((error) => {
               if (!isCurrentScan(generation)) return;
               scanning = false;
               libraryLog.error("扫描收尾失败:", error);

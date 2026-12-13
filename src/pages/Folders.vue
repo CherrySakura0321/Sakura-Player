@@ -22,7 +22,8 @@ const { t } = useI18n();
 const router = useRouter();
 const libraryStore = useLibraryStore();
 const playlistStore = usePlaylistStore();
-const { tracks, initialized, folderTree, folderCount } = storeToRefs(libraryStore);
+const { tracks, initialized, folderTree, folderCount, scanning, scanDirs } =
+  storeToRefs(libraryStore);
 
 const trackCount = computed(() => tracks.value.filter((tr) => !!tr.path).length);
 
@@ -105,9 +106,7 @@ const getKey = (node: FolderNode): string => node.path;
 const getChildren = (node: FolderNode): FolderNode[] | undefined =>
   node.children.length > 0 ? node.children : undefined;
 
-onMounted(async () => {
-  if (!initialized.value) await libraryStore.load();
-});
+onActivated(libraryStore.loadAndScan);
 </script>
 
 <template>
@@ -128,6 +127,19 @@ onMounted(async () => {
             {{ t("common.totalSongs", { count: trackCount }) }}
           </span>
         </div>
+        <SButton
+          class="self-center"
+          variant="secondary"
+          circle
+          size="small"
+          :aria-label="t('library.refresh')"
+          :disabled="scanning || scanDirs.length === 0"
+          @click="libraryStore.startScan(true)"
+        >
+          <template #icon>
+            <IconLucideRefreshCw :class="{ 'animate-spin': scanning }" />
+          </template>
+        </SButton>
       </div>
     </div>
     <div v-if="folderTree.length > 0" class="flex-1 min-h-0 flex">

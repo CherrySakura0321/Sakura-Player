@@ -651,6 +651,10 @@ html[data-theme-material="liquid"][data-theme-visibility="hidden"] .liquid-lens:
     display: none;
   }
 
+  .liquid-playing-stage {
+    top: max(var(--liquid-stage-top), var(--danmaku-bottom, 0px));
+  }
+
   .liquid-album {
     grid-template-rows: auto minmax(0, 1fr);
     gap: 6px;
@@ -663,9 +667,21 @@ html[data-theme-material="liquid"][data-theme-visibility="hidden"] .liquid-lens:
     );
   }
 
-  .liquid-album-data {
+  .liquid-album .liquid-album-data {
     min-height: 0;
+    max-height: 100%;
     overflow-y: auto;
+  }
+}
+
+@media (max-height: 380px) {
+  /* 弹幕下方空间有限，封面和歌曲信息改为并排显示 */
+  .player-panel:has(> .companion-danmaku) .liquid-album {
+    grid-template-columns: min(30%, 36px) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+    align-items: center;
+    height: 100%;
+    width: 100%;
   }
 }
 
