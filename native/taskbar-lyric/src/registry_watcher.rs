@@ -2,8 +2,7 @@
 //!
 //! 主要用于监听任务栏深浅色主题切换（SystemUsesLightTheme / AppsUseLightTheme）
 
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Weak};
 use std::thread;
 
 use napi::{
@@ -45,8 +44,8 @@ unsafe impl Sync for EventHandle {}
 
 #[napi]
 pub struct RegistryWatcher {
-    stop_event: Arc<EventHandle>,
-    is_running: Arc<AtomicBool>,
+    // 工作线程退出即关闭事件，不让仍被 JS 引用的监听器延长句柄寿命
+    stop_event: Weak<EventHandle>,
 }
 
 #[napi]
@@ -64,30 +63,25 @@ impl RegistryWatcher {
         let raw_event = unsafe { CreateEventW(None, true, false, None) }
             .map_err(|e| napi::Error::from_reason(format!("创建停止事件失败: {e}")))?;
 
-        let stop_event = Arc::new(EventHandle(raw_event));
-        let is_running = Arc::new(AtomicBool::new(true));
-        let thread_event = stop_event.clone();
+        let thread_event = Arc::new(EventHandle(raw_event));
+        let stop_event = Arc::downgrade(&thread_event);
 
         thread::spawn(move || {
             registry_watch_loop(&thread_event, &tsfn, &sub_key);
         });
 
-        Ok(Self {
-            stop_event,
-            is_running,
-        })
+        Ok(Self { stop_event })
     }
 
+    /// 唤醒监听线程退出，允许重复停止或在线程已退出后调用
     #[napi]
     pub fn stop(&self) {
-        if !self.is_running.load(Ordering::SeqCst) {
-            return;
+        if let Some(event) = self.stop_event.upgrade() {
+            // SAFETY: 局部强引用保证发信号期间句柄有效，手动重置事件可重复置位
+            unsafe {
+                let _ = SetEvent(event.0);
+            }
         }
-        // SAFETY: stop_event 在 self 生命周期内一直有效（Arc 持有）
-        unsafe {
-            let _ = SetEvent(self.stop_event.0);
-        }
-        self.is_running.store(false, Ordering::SeqCst);
     }
 }
 
@@ -161,5 +155,30 @@ fn registry_watch_loop(stop_event_wrapper: &Arc<EventHandle>, tsfn: &VoidTsfn, s
     unsafe {
         let _ = CloseHandle(reg_event);
         let _ = RegCloseKey(h_key);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows::Win32::System::Threading::WaitForSingleObject;
+
+    /// 线程结束时必须释放停止事件，即使 JS 仍持有监听器
+    #[test]
+    fn stopped_watcher_does_not_keep_worker_event_alive() {
+        let worker_event = Arc::new(EventHandle(unsafe {
+            CreateEventW(None, true, false, None).unwrap()
+        }));
+        let watcher = RegistryWatcher {
+            stop_event: Arc::downgrade(&worker_event),
+        };
+        watcher.stop();
+        assert_eq!(
+            unsafe { WaitForSingleObject(worker_event.0, 0) },
+            WAIT_OBJECT_0
+        );
+        drop(worker_event);
+        assert!(watcher.stop_event.upgrade().is_none());
+        watcher.stop();
     }
 }

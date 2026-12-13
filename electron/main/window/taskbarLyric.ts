@@ -265,7 +265,10 @@ const onExplorerRestart = (): void => {
   if (nativeModule) startWatchers(nativeModule);
 };
 
-/** 创建任务栏歌词窗口：加载原生模块、嵌入任务栏 HWND 并启动 watcher */
+/**
+ * 创建任务栏歌词窗口并将原生回调限定在本次窗口生命周期内
+ * @returns 已打开的歌词窗口，平台不支持或原生模块不可用时返回 null
+ */
 export const createTaskbarLyricWindow = (): BrowserWindow | null => {
   if (process.platform !== "win32") {
     taskbarLog.warn("任务栏歌词仅支持 Windows");
@@ -285,7 +288,11 @@ export const createTaskbarLyricWindow = (): BrowserWindow | null => {
     }
   }
 
-  service = new nativeModule.TaskbarService(applyLayout);
+  // 停止原生线程时，旧结果可能已进入 Electron 主线程队列
+  const svc: TaskbarService = new nativeModule.TaskbarService((layout) => {
+    if (service === svc) applyLayout(layout);
+  });
+  service = svc;
 
   taskbarLyricWindow = createWindow({
     width: INITIAL_WIDTH,
@@ -321,9 +328,8 @@ export const createTaskbarLyricWindow = (): BrowserWindow | null => {
 
   taskbarLyricWindow.once("ready-to-show", () => {
     const win = taskbarLyricWindow;
-    const svc = service;
     const mod = nativeModule;
-    if (!win || !svc || !mod) return;
+    if (!win || service !== svc || !mod) return;
 
     // Windows 上 HWND 可能是 64 位值，先保留为 BigInt，避免直接转成 number 产生静默精度丢失
     const hwndPtrBigInt = win.getNativeWindowHandle().readBigUInt64LE(0);
@@ -340,11 +346,15 @@ export const createTaskbarLyricWindow = (): BrowserWindow | null => {
     startWatchers(mod);
     taskbarCreatedWatcher = tryStart(
       "TaskbarCreatedWatcher",
-      () => new mod.TaskbarCreatedWatcher(onExplorerRestart),
+      () =>
+        new mod.TaskbarCreatedWatcher(() => {
+          if (service === svc) onExplorerRestart();
+        }),
     );
   });
 
   taskbarLyricWindow.on("closed", () => {
+    if (service !== svc) return;
     taskbarLyricWindow = null;
     firstLayoutDone = false;
     activeWindowRegion = null;

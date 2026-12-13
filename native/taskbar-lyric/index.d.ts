@@ -7,6 +7,7 @@ export declare class RegistryWatcher {
    * `Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\Advanced`
    */
   constructor(subKey: string, callback: () => void)
+  /** 唤醒监听线程退出，允许重复停止或在线程已退出后调用 */
   stop(): void
 }
 
@@ -17,12 +18,23 @@ export declare class TaskbarCreatedWatcher {
 export type NapiTaskbarCreatedWatcher = TaskbarCreatedWatcher
 
 export declare class TaskbarService {
+  /**
+   * 为当前任务栏窗口创建布局服务，旧窗口的扫描完成后再启动
+   * @param callback - 接收当前窗口的可用空间
+   * @returns 可异步停止的布局服务
+   */
   constructor(callback: (layout: JsTaskbarLayout) => void)
-  /** 嵌入窗口到任务栏。传入 Electron BrowserWindow 的 native handle (Buffer → usize) */
+  /**
+   * 嵌入窗口到任务栏
+   * @param hwnd_ptr - Electron 窗口的原生句柄
+   */
   embedWindowByPtr(hwndPtr: number): void
-  /** 更新歌词显示宽度，触发重新计算布局 */
+  /**
+   * 请求重算可用空间
+   * @param lyric_width - 歌词显示宽度
+   */
   update(lyricWidth: number): void
-  /** 通知服务重建策略（explorer.exe 重启时由 JS 层调用） */
+  /** Explorer 重启后重建策略并恢复窗口嵌入 */
   reinit(): void
   /** 停止服务并恢复任务栏原始状态 */
   stop(): void
@@ -35,6 +47,11 @@ export declare class TrayWatcher {
 export type NapiTrayWatcher = TrayWatcher
 
 export declare class UiaWatcher {
+  /**
+   * 订阅任务栏布局变化，注册过程不阻塞主线程
+   * @param callback - 任务栏结构变化回调
+   * @returns 当前窗口的 UIA 监听器
+   */
   constructor(callback: () => void)
   stop(): void
 }

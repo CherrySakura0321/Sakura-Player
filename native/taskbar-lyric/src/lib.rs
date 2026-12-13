@@ -23,6 +23,7 @@ mod tray_watcher;
 mod uia;
 mod uia_watcher;
 mod utils;
+mod worker;
 
 // --- NAPI 数据类型 ---
 
@@ -112,6 +113,9 @@ pub struct NapiUiaWatcher {
 
 #[napi]
 impl NapiUiaWatcher {
+    /// 订阅任务栏布局变化，注册过程不阻塞主线程
+    /// @param callback - 任务栏结构变化回调
+    /// @returns 当前窗口的 UIA 监听器
     #[napi(constructor, ts_args_type = "callback: () => void")]
     #[allow(clippy::needless_pass_by_value)]
     pub fn new(callback: Function<(), UnknownReturnValue>) -> napi::Result<Self> {
@@ -121,8 +125,7 @@ impl NapiUiaWatcher {
 
         let inner = uia_watcher::UiaWatcher::new(Box::new(move || {
             tsfn.call((), ThreadsafeFunctionCallMode::NonBlocking);
-        }))
-        .map_err(|e| napi::Error::from_reason(e.to_string()))?;
+        }));
 
         Ok(Self { inner })
     }

@@ -4,12 +4,12 @@
 #![allow(clippy::inline_always)]
 
 use std::{
-    sync::{Mutex, mpsc},
+    sync::{Arc, Mutex, Weak, mpsc},
     thread,
     time::Duration,
 };
 
-use anyhow::{Result, anyhow};
+use crate::worker::{Worker, WorkerSlot};
 use windows::{
     Win32::{
         Foundation::{LPARAM, WPARAM},
@@ -48,19 +48,14 @@ const DEBOUNCE_MS: u64 = 150;
 //（其 runtime_id 参数是指针传递，不经历 shim 的 owned drop，安全）。
 #[implement(IUIAutomationStructureChangedEventHandler)]
 pub struct TaskbarEventHandler {
-    pulse: Mutex<mpsc::Sender<()>>,
+    pulse: Weak<mpsc::SyncSender<()>>,
 }
 
 impl TaskbarEventHandler {
-    pub fn new(pulse: mpsc::Sender<()>) -> Self {
-        Self {
-            pulse: Mutex::new(pulse),
-        }
-    }
-
+    /// 合并尚未消费的结构变化，避免阻塞 COM 回调
     fn notify(&self) {
-        if let Ok(tx) = self.pulse.lock() {
-            let _ = tx.send(());
+        if let Some(pulse) = self.pulse.upgrade() {
+            let _ = pulse.try_send(());
         }
     }
 }
@@ -77,93 +72,99 @@ impl IUIAutomationStructureChangedEventHandler_Impl for TaskbarEventHandler_Impl
     }
 }
 
+static UIA_WORKER: WorkerSlot = WorkerSlot::new("taskbar-uia");
+
 pub struct UiaWatcher {
-    thread_id: Option<u32>,
+    thread_id: Arc<Mutex<Option<u32>>>,
+    worker: Arc<Worker>,
 }
 
 impl UiaWatcher {
-    pub fn new(callback: LayoutChangedCallback) -> Result<Self> {
-        let (tid_tx, tid_rx) = mpsc::channel::<u32>();
-        let (pulse_tx, pulse_rx) = mpsc::channel::<()>();
-
-        // 去抖线程：DEBOUNCE_MS 窗口内的多次 pulse 聚合成一次 callback
-        // 不能在 COM 事件 handler 里直接 sleep——会阻塞 UIA 事件循环
-        thread::spawn(move || {
-            while pulse_rx.recv().is_ok() {
-                loop {
-                    match pulse_rx.recv_timeout(Duration::from_millis(DEBOUNCE_MS)) {
-                        Ok(()) => continue,
-                        Err(mpsc::RecvTimeoutError::Timeout) => break,
-                        Err(mpsc::RecvTimeoutError::Disconnected) => return,
-                    }
-                }
-                callback();
-            }
-        });
-
-        thread::spawn(move || unsafe {
-            // 进入 MTA apartment，作用域结束自动配对 CoUninitialize；失败时把当前线程 ID 透出后退出
+    /// 串行注册任务栏结构监听，允许在 COM 返回前取消
+    /// @param callback - 结构变化稳定后的布局更新回调
+    /// @returns 当前窗口的监听器
+    pub fn new(callback: LayoutChangedCallback) -> Self {
+        let thread_id = Arc::new(Mutex::new(None));
+        let id = Arc::clone(&thread_id);
+        let worker = UIA_WORKER.start(move |worker| unsafe {
             let Some(_com_guard) = ComApartmentGuard::try_init() else {
-                let _ = tid_tx.send(GetCurrentThreadId());
                 return;
             };
-
-            let thread_id = GetCurrentThreadId();
-            // 下方 UIA 注册可耗时数百 ms，必须先建队列再透出 tid
-            ensure_thread_message_queue();
-            let _ = tid_tx.send(thread_id);
-
-            let automation_res: WinResult<IUIAutomation> =
-                CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER);
-
-            let _handlers_guard = if let Ok(ref automation) = automation_res
-                && let Some(hwnd) = find_taskbar_hwnd()
-                && let Ok(root_element) = automation.ElementFromHandle(hwnd)
-            {
-                let struct_handler: IUIAutomationStructureChangedEventHandler =
-                    TaskbarEventHandler::new(pulse_tx).into();
-
-                let _ = automation.AddStructureChangedEventHandler(
-                    &root_element,
-                    TreeScope_Descendants,
-                    None,
-                    &struct_handler,
-                );
-
-                Some(struct_handler)
-            } else {
-                None
+            let Ok(automation): WinResult<IUIAutomation> =
+                CoCreateInstance(&CUIAutomation, None, CLSCTX_INPROC_SERVER)
+            else {
+                return;
             };
-
-            let mut msg = MSG::default();
-            while GetMessageW(&raw mut msg, None, 0, 0).as_bool() {
-                let _ = TranslateMessage(&raw const msg);
-                let _ = DispatchMessageW(&raw const msg);
+            let Some(hwnd) = find_taskbar_hwnd() else {
+                return;
+            };
+            let Ok(root) = automation.ElementFromHandle(hwnd) else {
+                return;
+            };
+            if worker.stopped() {
+                return;
             }
 
-            if let Ok(automation) = automation_res {
-                let _ = automation.RemoveAllEventHandlers();
+            let (pulse, rx) = mpsc::sync_channel(1);
+            let pulse = Arc::new(pulse);
+            let handler: IUIAutomationStructureChangedEventHandler = TaskbarEventHandler {
+                pulse: Arc::downgrade(&pulse),
+            }
+            .into();
+            if automation
+                .AddStructureChangedEventHandler(&root, TreeScope_Descendants, None, &handler)
+                .is_err()
+            {
+                return;
             }
 
-            drop(_handlers_guard);
-            // _com_guard 在 closure 结束时 drop 配对 CoUninitialize
+            // 只在消息队列就绪且注册成功后公布线程 ID，与 stop 互斥，避免丢失退出消息
+            ensure_thread_message_queue();
+            let mut current = id.lock().unwrap();
+            if !worker.stopped() {
+                *current = Some(GetCurrentThreadId());
+                drop(current);
+                let active = Arc::clone(&id);
+                thread::spawn(move || {
+                    while rx.recv().is_ok() {
+                        loop {
+                            match rx.recv_timeout(Duration::from_millis(DEBOUNCE_MS)) {
+                                Ok(()) => continue,
+                                Err(mpsc::RecvTimeoutError::Timeout) => break,
+                                Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                            }
+                        }
+                        if active.lock().unwrap().is_none() {
+                            return;
+                        }
+                        callback();
+                    }
+                });
+
+                let mut msg = MSG::default();
+                while GetMessageW(&raw mut msg, None, 0, 0).0 > 0 {
+                    let _ = TranslateMessage(&raw const msg);
+                    let _ = DispatchMessageW(&raw const msg);
+                }
+                *id.lock().unwrap() = None;
+            } else {
+                drop(current);
+            }
+            // 即使外部进程迟迟不释放处理器，去抖线程也能先退出
+            drop(pulse);
+            let _ = automation.RemoveStructureChangedEventHandler(&root, &handler);
         });
 
-        let thread_id = tid_rx
-            .recv()
-            .map_err(|error| anyhow!("获取线程 ID 失败: {error}"))?;
-
-        Ok(Self {
-            thread_id: Some(thread_id),
-        })
+        Self { thread_id, worker }
     }
 
+    /// 取消待启动任务或唤醒正在接收消息的线程
     pub fn stop(&mut self) {
-        if let Some(tid) = self.thread_id {
+        self.worker.stop();
+        if let Some(tid) = self.thread_id.lock().unwrap().take() {
             unsafe {
                 let _ = PostThreadMessageW(tid, WM_QUIT, WPARAM(0), LPARAM(0));
             }
-            self.thread_id = None;
         }
     }
 }
