@@ -1,5 +1,6 @@
 import type { PlaybackQueueSnapshot } from "./music";
 import type { LyricFormat, LyricInput, LyricStorageData } from "./lyrics";
+import type { PlaybackTransitionMode } from "./automix";
 import type { Platform } from "./platform";
 import type { MusicSearchCandidate, PluginQuality } from "./plugin";
 
@@ -269,7 +270,7 @@ export type PlayerEvent =
   | { type: "status"; data: PlayerStatus; terminal?: boolean }
   | { type: "position"; data: { position: number; duration: number } }
   | { type: "transitionReady"; data: { id: string; position: number; endPosition?: number } }
-  | { type: "transition"; data: { active: boolean; mode: "crossfade" | "automix" } }
+  | { type: "transition"; data: { active: boolean; mode: PlaybackTransitionMode } }
   | { type: "seekTo"; data: { position: number; requestId?: string } }
   | { type: "ended"; generation?: number }
   | { type: "sourceError"; data: PlaybackFailure }
@@ -403,7 +404,7 @@ export interface PlayerApi {
     remainingMs: number,
     preference: TransitionPreference,
     options: LoadOptions,
-    mode?: import("./automix").TransitionMode,
+    mode?: PlaybackTransitionMode,
   ): Promise<IpcResponse<LoadResult>>;
   /** 加载音频（本地路径或网络地址）；可选下发权威 meta 用于 SMTC/托盘 */
   load: (source: string, options?: LoadOptions) => Promise<IpcResponse<LoadResult>>;
