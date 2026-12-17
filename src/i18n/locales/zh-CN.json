@@ -2729,7 +2729,7 @@
     },
     "showSongHighlightMarks": {
       "label": "进度条高潮标记",
-      "description": "在播放进度条上以琥珀色段落显示高潮区间，关闭后仍可使用工具栏跳转按钮"
+      "description": "在播放进度条上标记高潮起点并在高潮期间展示多彩脉冲效果，关闭后仍可使用工具栏跳转按钮"
     },
     "showWordTranslation": {
       "label": "逐字翻译高亮",

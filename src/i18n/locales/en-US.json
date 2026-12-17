@@ -2738,7 +2738,7 @@
     },
     "showSongHighlightMarks": {
       "label": "Highlight marks on progress bar",
-      "description": "Show highlight sections as amber segments on the progress bar; the toolbar seek button remains available when off"
+      "description": "Show highlight start markers and a colorful pulse effect during highlights on the progress bar; the toolbar seek button remains available when off"
     },
     "showWordTranslation": {
       "label": "Word-timed translation",

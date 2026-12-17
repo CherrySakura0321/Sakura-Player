@@ -77,8 +77,9 @@ const mountControl = (component: typeof PlayerProgress | typeof SongHighlightBut
       stubs: {
         SSlider: {
           name: "SSlider",
-          props: ["cover", "thumbSize"],
-          template: "<div class='slider' />",
+          props: ["cover", "thumbSize", "trackHeight", "hoverTrackHeight", "modelValue", "max"],
+          template:
+            "<div class='slider'><slot name='fill-overlay' :progress='max > 0 ? modelValue / max : 0' :value='modelValue' :trackSize='trackHeight ?? 3' :hovering='false' :dragging='false' /><slot name='track-overlay' :progress='max > 0 ? modelValue / max : 0' :value='modelValue' :trackSize='trackHeight ?? 3' :hovering='false' :dragging='false' /></div>",
         },
         SButton: {
           props: ["disabled", "loading"],

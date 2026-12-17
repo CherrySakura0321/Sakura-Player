@@ -72,6 +72,22 @@ const emit = defineEmits<{
 const slots = defineSlots<{
   /** 自定义 popover 内容，参数为当前值 */
   popover?(props: { value: number }): unknown;
+  /** 填充层叠加内容，跟随进度填充尺寸展开 */
+  "fill-overlay"?(props: {
+    value: number;
+    progress: number;
+    trackSize: number;
+    hovering: boolean;
+    dragging: boolean;
+  }): unknown;
+  /** 轨道叠加内容，位于填充上方、滑块下方 */
+  "track-overlay"?(props: {
+    value: number;
+    progress: number;
+    trackSize: number;
+    hovering: boolean;
+    dragging: boolean;
+  }): unknown;
 }>();
 
 interface PopoverShiftOptions {
@@ -162,11 +178,15 @@ const thumbVisible = computed(
     !props.glow,
 );
 
-/** 当前轨道粗细，悬停或拖拽时展开 */
-const currentTrackSize = computed(() => {
-  const expanded = props.hoverTrackHeight && (isHovering.value || isDragging.value);
-  return `${expanded ? props.hoverTrackHeight : props.trackHeight}px`;
-});
+/** 当前轨道粗细数值（px），悬停或拖拽时展开 */
+const currentTrackHeight = computed(() =>
+  props.hoverTrackHeight && (isHovering.value || isDragging.value)
+    ? props.hoverTrackHeight
+    : props.trackHeight,
+);
+
+/** 当前轨道粗细样式 */
+const currentTrackSize = computed(() => `${currentTrackHeight.value}px`);
 
 /** 触摸区域粗细，需容纳拖拽点与展开后的轨道 */
 const hitboxSize = computed(() => `${Math.max(props.thumbSize, props.hoverTrackHeight ?? 0)}px`);
@@ -324,7 +344,23 @@ const onPointerUp = (): void => {
                 }
           "
         />
+        <slot
+          name="fill-overlay"
+          :value="displayValue"
+          :progress="progressRatio"
+          :track-size="currentTrackHeight"
+          :hovering="isHovering"
+          :dragging="isDragging"
+        />
       </div>
+      <slot
+        name="track-overlay"
+        :value="displayValue"
+        :progress="progressRatio"
+        :track-size="currentTrackHeight"
+        :hovering="isHovering"
+        :dragging="isDragging"
+      />
       <div
         class="s-slider-thumb absolute rounded-full shadow-sm transition-[transform,opacity] duration-150"
         :class="[
@@ -382,7 +418,23 @@ const onPointerUp = (): void => {
                 }
           "
         />
+        <slot
+          name="fill-overlay"
+          :value="displayValue"
+          :progress="progressRatio"
+          :track-size="currentTrackHeight"
+          :hovering="isHovering"
+          :dragging="isDragging"
+        />
       </div>
+      <slot
+        name="track-overlay"
+        :value="displayValue"
+        :progress="progressRatio"
+        :track-size="currentTrackHeight"
+        :hovering="isHovering"
+        :dragging="isDragging"
+      />
       <div
         class="s-slider-thumb absolute rounded-full shadow-sm transition-[transform,opacity] duration-150"
         :class="[

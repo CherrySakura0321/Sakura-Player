@@ -297,7 +297,7 @@ export interface PlayerSettings {
   showProgressTooltip: boolean;
   /** 自动查询并标记当前歌曲的高潮 */
   showSongHighlight: boolean;
-  /** 在进度条上以琥珀色段落显示高潮区间 */
+  /** 在进度条上显示高潮起点标记与多彩脉冲效果 */
   showSongHighlightMarks: boolean;
   /** 进度条悬浮时显示歌词 */
   showProgressLyric: boolean;
