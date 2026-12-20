@@ -1,10 +1,10 @@
 use windows::Win32::{
     Foundation::HWND,
     UI::WindowsAndMessaging::{
-        GW_HWNDPREV, GWL_EXSTYLE, GWL_STYLE, GWLP_HWNDPARENT, GetWindow, GetWindowLongPtrW,
-        HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowLongPtrW, SetWindowPos,
-        WINDOW_EX_STYLE, WINDOW_STYLE, WS_CAPTION, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW,
-        WS_EX_TOPMOST, WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU, WS_THICKFRAME,
+        GW_HWNDPREV, GWL_EXSTYLE, GWL_STYLE, GetWindow, GetWindowLongPtrW, HWND_TOPMOST, IsWindow,
+        SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos, WINDOW_EX_STYLE,
+        WINDOW_STYLE, WS_CAPTION, WS_EX_NOACTIVATE, WS_EX_TOOLWINDOW, WS_EX_TOPMOST,
+        WS_MAXIMIZEBOX, WS_MINIMIZEBOX, WS_SYSMENU, WS_THICKFRAME,
     },
 };
 
@@ -13,47 +13,41 @@ use crate::utils::modify_window_long;
 mod win10;
 mod win11;
 
-/// win10/win11 共用的嵌入逻辑：把任务栏设为 child_wnd 的 owner，去掉标题栏 / 边框等装饰位，
-/// 加上 TOOLWINDOW + NOACTIVATE。parent_wnd 为空时返回 false 不做任何修改
-/// 不能加 LAYERED：顶层 Chromium 窗口走 DirectComposition，加了会整窗不可见
-///
-/// 不能用 SetParent：explorer 退出时跨线程子窗口只收到 WM_NCDESTROY（无 WM_DESTROY），
-/// Chromium 在窗口过程里 CHECK 失败，整个主进程以 0xC000041D 退出，且进程内无从拦截；
-/// 父子关系还会挂接两边输入队列，explorer 卡死会连带卡死主进程 UI 线程。
-/// owner 关系下 explorer 退出时只是 owner 置空，z 序由 [`sync_z_order`] 跟随任务栏
-pub(super) fn embed_child_window(child_wnd: HWND, parent_wnd: HWND) -> bool {
-    if parent_wnd.0.is_null() {
+/// 将歌词配置为独立的无焦点工具窗口，跨进程设置父窗口或所有者都会关联输入队列
+/// @param lyric - 播放器的歌词窗口
+/// @param taskbar - 仅用于比对层级的任务栏窗口
+/// @returns 任务栏存在且已请求同步层级时返回真
+pub(super) fn embed_child_window(lyric: HWND, taskbar: HWND) -> bool {
+    if !unsafe { IsWindow(Some(taskbar)) }.as_bool() {
         return false;
     }
 
-    // SAFETY: child_wnd 由调用方校验过有效性（take_valid_hwnd），parent_wnd 是 init 时拿到的任务栏
+    // SAFETY: 只修改调用方验证过的播放器窗口，不写入 Explorer 的窗口属性
     unsafe {
-        let _ = SetWindowLongPtrW(child_wnd, GWLP_HWNDPARENT, parent_wnd.0 as isize);
-
-        modify_window_long(child_wnd, GWL_STYLE, |raw_style| {
+        modify_window_long(lyric, GWL_STYLE, |raw_style| {
             let style = WINDOW_STYLE(raw_style);
             let mask = WS_CAPTION | WS_THICKFRAME | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SYSMENU;
             (style & !mask).0
         });
 
-        modify_window_long(child_wnd, GWL_EXSTYLE, |raw_style| {
+        modify_window_long(lyric, GWL_EXSTYLE, |raw_style| {
             let ex_style = WINDOW_EX_STYLE(raw_style);
             (ex_style | WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE).0
         });
     }
-    sync_z_order(child_wnd, parent_wnd);
+    sync_z_order(lyric, taskbar);
     true
 }
 
-/// 让歌词窗口跟随任务栏的置顶状态
-///
-/// explorer 在全屏应用前台时会撤掉任务栏的 TOPMOST 并压到底层，但不会连带降级 owned 窗口，
-/// 且此过程不发任何可监听的 WinEvent，只能由调用方定时比对。
-/// 任务栏置顶时歌词窗口须在其之上（explorer 重启后新任务栏会盖过已置顶的歌词窗口）；
-/// 否则放到任务栏正下方，随任务栏一起被全屏应用盖住
+/// 异步跟随任务栏的置顶状态，全屏应用前台时让歌词一起退到下层
+/// @param child_wnd - 独立的歌词窗口
+/// @param taskbar - 当前任务栏窗口
 pub fn sync_z_order(child_wnd: HWND, taskbar: HWND) {
-    // SAFETY: 两个句柄失效时 GetWindowLongPtrW 返回 0、SetWindowPos 直接失败，均无副作用
+    // SAFETY: Explorer 重建期间不使用失效的任务栏作为层级参照
     unsafe {
+        if !IsWindow(Some(taskbar)).as_bool() {
+            return;
+        }
         let is_topmost =
             |hwnd: HWND| GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32 & WS_EX_TOPMOST.0 != 0;
         let taskbar_topmost = is_topmost(taskbar);
@@ -85,13 +79,77 @@ pub fn sync_z_order(child_wnd: HWND, taskbar: HWND) {
             0,
             0,
             0,
-            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE,
+            SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS,
         );
     }
 }
 
 pub use win10::LegacyStrategy;
 pub use win11::Win11Strategy;
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use windows::{
+        Win32::UI::WindowsAndMessaging::{
+            CreateWindowExW, DestroyWindow, GW_OWNER, HWND_NOTOPMOST, WS_POPUP,
+        },
+        core::w,
+    };
+
+    /// 使用隐藏的测试窗口模拟任务栏重建与全屏切换，不接触桌面外壳
+    #[test]
+    fn lyrics_follow_topmost_without_sharing_an_owner() {
+        // SAFETY: 窗口由测试线程创建并在同一线程释放
+        unsafe {
+            let window = |style| {
+                CreateWindowExW(
+                    style,
+                    w!("STATIC"),
+                    None,
+                    WS_POPUP,
+                    0,
+                    0,
+                    1,
+                    1,
+                    None,
+                    None,
+                    None,
+                    None,
+                )
+                .unwrap()
+            };
+            let mut bar = window(WS_EX_TOPMOST);
+            let lyric = window(WINDOW_EX_STYLE::default());
+            for restart in [false, true] {
+                if restart {
+                    bar = window(WS_EX_TOPMOST);
+                }
+                assert!(embed_child_window(lyric, bar));
+                assert!(GetWindow(lyric, GW_OWNER).is_err());
+                for (order, expected) in [(HWND_TOPMOST, true), (HWND_NOTOPMOST, false)] {
+                    SetWindowPos(
+                        bar,
+                        Some(order),
+                        0,
+                        0,
+                        0,
+                        0,
+                        SWP_NOACTIVATE | SWP_NOMOVE | SWP_NOSIZE,
+                    )
+                    .unwrap();
+                    sync_z_order(lyric, bar);
+                    let style = WINDOW_EX_STYLE(GetWindowLongPtrW(lyric, GWL_EXSTYLE) as u32);
+                    assert_eq!(style.contains(WS_EX_TOPMOST), expected);
+                    assert!(style.contains(WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE));
+                }
+                DestroyWindow(bar).unwrap();
+                assert!(IsWindow(Some(lyric)).as_bool());
+            }
+            DestroyWindow(lyric).unwrap();
+        }
+    }
+}
 
 #[derive(Debug, Clone, Copy)]
 pub struct LayoutParams {
