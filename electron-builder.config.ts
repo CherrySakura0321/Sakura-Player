@@ -36,7 +36,7 @@ const config: Configuration = {
   productName: "Sakura Player",
   // 原始版权属于上游作者 imsyy 及 SPlayer-Next 贡献者，AGPL-3.0 要求保留原署名
   copyright:
-    "Copyright © imsyy 2025; SPlayer-Next contributors; Sakura Player maintained by Sakura520222",
+    "Copyright © imsyy 2025; SPlayer-Next contributors; Sakura Player maintained by CherrySakura0321",
   directories: { buildResources: "public" },
   fileAssociations,
   afterPack: "./scripts/after-pack.ts",
@@ -185,7 +185,7 @@ const config: Configuration = {
     executableName: "Sakura-Player",
     icon: "public/icons/favicon-512x512.png",
     artifactName: "${name}-${version}-${arch}.${ext}",
-    maintainer: "Sakura520222 <sakura520222@outlook.com>",
+    maintainer: "CherrySakura0321 <sakura520222@outlook.com>",
     category: "Audio;Music;AudioVideo;",
     target: ["AppImage", "deb", "rpm", "tar.gz", "pacman"],
     syncDesktopName: true,
@@ -231,7 +231,7 @@ const config: Configuration = {
   },
   publish: {
     provider: "github",
-    owner: "Sakura520222",
+    owner: "CherrySakura0321",
     repo: "Sakura-Player",
     channel: updateChannel,
   },

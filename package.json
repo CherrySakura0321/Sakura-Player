@@ -9,17 +9,17 @@
   "packageManager": "pnpm@12.15.0",
   "main": "./out/main/index.js",
   "author": {
-    "name": "Sakura520222",
+    "name": "CherrySakura0321",
     "email": "sakura520222@outlook.com",
-    "url": "https://github.com/Sakura520222"
+    "url": "https://github.com/CherrySakura0321"
   },
-  "homepage": "https://github.com/Sakura520222/Sakura-Player#readme",
+  "homepage": "https://github.com/CherrySakura0321/Sakura-Player#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Sakura520222/Sakura-Player"
+    "url": "https://github.com/CherrySakura0321/Sakura-Player"
   },
   "bugs": {
-    "url": "https://github.com/Sakura520222/Sakura-Player/issues"
+    "url": "https://github.com/CherrySakura0321/Sakura-Player/issues"
   },
   "license": "AGPL-3.0",
   "license-file": "LICENSE",

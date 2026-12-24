@@ -30,4 +30,4 @@ softwareupdate --install-rosetta --agree-to-license
 
 ## If it still fails
 
-Quit the player and move `Sakura Player.app` to the Trash in Finder, keeping its user data. Download a fresh copy matching your chip architecture from [GitHub Releases](https://github.com/Sakura520222/Sakura-Player/releases), remove the quarantine attribute, and try again. Gatekeeper troubleshooting does not require clearing your library, sign-ins, or settings.
+Quit the player and move `Sakura Player.app` to the Trash in Finder, keeping its user data. Download a fresh copy matching your chip architecture from [GitHub Releases](https://github.com/CherrySakura0321/Sakura-Player/releases), remove the quarantine attribute, and try again. Gatekeeper troubleshooting does not require clearing your library, sign-ins, or settings.

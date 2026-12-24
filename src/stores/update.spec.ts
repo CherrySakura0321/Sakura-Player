@@ -20,7 +20,7 @@ const meta = {
   releaseNotes: "",
   releaseDate: "",
   size: 0,
-  releaseUrl: "https://github.com/Sakura520222/Sakura-Player/releases/tag/v2.0.0",
+  releaseUrl: "https://github.com/CherrySakura0321/Sakura-Player/releases/tag/v2.0.0",
 };
 let event!: (event: UpdateEvent) => void;
 let api: {

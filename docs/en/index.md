@@ -14,7 +14,7 @@ hero:
       link: /en/guide
     - theme: alt
       text: GitHub
-      link: https://github.com/Sakura520222/Sakura-Player
+      link: https://github.com/CherrySakura0321/Sakura-Player
 
 features:
   - icon: 🎵

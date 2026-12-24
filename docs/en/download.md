@@ -33,9 +33,9 @@ The player does not automatically download updates or install them on exit. Use 
 
 ## Other sources
 
-- **Previous versions:** Browse all archived builds on [GitHub Releases](https://github.com/Sakura520222/Sakura-Player/releases).
-- **Development builds:** Download the latest workflow artifact from [GitHub Actions](https://github.com/Sakura520222/Sakura-Player/actions). A GitHub account is required.
-- **Nightly:** Visit the separate [rolling Nightly release](https://github.com/Sakura520222/Sakura-Player/releases/tag/nightly).
+- **Previous versions:** Browse all archived builds on [GitHub Releases](https://github.com/CherrySakura0321/Sakura-Player/releases).
+- **Development builds:** Download the latest workflow artifact from [GitHub Actions](https://github.com/CherrySakura0321/Sakura-Player/actions). A GitHub account is required.
+- **Nightly:** Visit the separate [rolling Nightly release](https://github.com/CherrySakura0321/Sakura-Player/releases/tag/nightly).
 
 ## Installation notes
 
@@ -48,7 +48,7 @@ The player does not automatically download updates or install them on exit. Use 
 ### Arch Linux
 
 > [!NOTE]
-> The `splayer-next` package in the [Arch Linux Chinese Community Repository](https://www.archlinuxcn.org/archlinux-cn-repo-and-mirror/) is the **upstream original SPlayer-Next**, not Sakura Player. Download Sakura Player's `pacman` package from the list above or from [GitHub Releases](https://github.com/Sakura520222/Sakura-Player/releases) and install it manually.
+> The `splayer-next` package in the [Arch Linux Chinese Community Repository](https://www.archlinuxcn.org/archlinux-cn-repo-and-mirror/) is the **upstream original SPlayer-Next**, not Sakura Player. Download Sakura Player's `pacman` package from the list above or from [GitHub Releases](https://github.com/CherrySakura0321/Sakura-Player/releases) and install it manually.
 
 ### Linux package formats
 

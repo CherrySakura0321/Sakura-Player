@@ -73,7 +73,7 @@ These resources are generated from the English Markdown sources on every documen
 Specify behavior, triggers, settings, and any services the plugin needs. For example:
 
 ```text
-Read https://sakura520222.github.io/Sakura-Player/llms.txt and the relevant documentation,
+Read https://sakura-player.pyabunny.com/llms.txt and the relevant documentation,
 then develop a Sakura Player plugin.
 
 Behavior: Log the title on track changes, with a plugin setting to disable logging.

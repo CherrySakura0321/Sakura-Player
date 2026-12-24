@@ -33,9 +33,9 @@ Beta 每周从 Nightly 自动晋升，Nightly 每天自动构建；Alpha 通道�
 
 ## 其他获取方式
 
-- **历史版本**：前往 [GitHub Releases](https://github.com/Sakura520222/Sakura-Player/releases) 查看全部归档。
-- **开发版**：可在 [GitHub Actions](https://github.com/Sakura520222/Sakura-Player/actions) 工作流产物中获取最新构建（需登录 GitHub）。
-- **Nightly**：前往独立的 [Nightly 滚动发行](https://github.com/Sakura520222/Sakura-Player/releases/tag/nightly)。
+- **历史版本**：前往 [GitHub Releases](https://github.com/CherrySakura0321/Sakura-Player/releases) 查看全部归档。
+- **开发版**：可在 [GitHub Actions](https://github.com/CherrySakura0321/Sakura-Player/actions) 工作流产物中获取最新构建（需登录 GitHub）。
+- **Nightly**：前往独立的 [Nightly 滚动发行](https://github.com/CherrySakura0321/Sakura-Player/releases/tag/nightly)。
 
 ## 安装提示
 
@@ -48,7 +48,7 @@ Beta 每周从 Nightly 自动晋升，Nightly 每天自动构建；Alpha 通道�
 ### Arch Linux
 
 > [!NOTE]
-> [Arch Linux 中文社区仓库](https://www.archlinuxcn.org/archlinux-cn-repo-and-mirror/) 中的 `splayer-next` 软件包属于上游原版 SPlayer-Next，并非 Sakura Player。请从上方下载列表或 [GitHub Releases](https://github.com/Sakura520222/Sakura-Player/releases) 获取本项目的 `pacman` 安装包后手动安装。
+> [Arch Linux 中文社区仓库](https://www.archlinuxcn.org/archlinux-cn-repo-and-mirror/) 中的 `splayer-next` 软件包属于上游原版 SPlayer-Next，并非 Sakura Player。请从上方下载列表或 [GitHub Releases](https://github.com/CherrySakura0321/Sakura-Player/releases) 获取本项目的 `pacman` 安装包后手动安装。
 
 ### Linux 安装包选择
 

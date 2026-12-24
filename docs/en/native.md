@@ -97,7 +97,7 @@ Do not edit `native/*/index.d.ts`. Import native types from `@splayer/*`.
 
 ## Alignment validation
 
-See the [acoustic alignment validation record](https://github.com/Sakura520222/Sakura-Player/blob/dev/native/lyric-alignment/ACOUSTIC_VALIDATION.md) for singing samples, warnings, and reproduction commands for primary timing. The checks below cover auxiliary lyric alignment.
+See the [acoustic alignment validation record](https://github.com/CherrySakura0321/Sakura-Player/blob/dev/native/lyric-alignment/ACOUSTIC_VALIDATION.md) for singing samples, warnings, and reproduction commands for primary timing. The checks below cover auxiliary lyric alignment.
 
 ### Tests and reproduction
 

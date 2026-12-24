@@ -47,6 +47,6 @@ Sakura Player 在 macOS 上**支持系统级媒体集成**：通过 `media-ctrl`
 
 ### 自动更新失败
 
-1. 手动从 [GitHub Releases](https://github.com/Sakura520222/Sakura-Player/releases) 下载最新版本；
+1. 手动从 [GitHub Releases](https://github.com/CherrySakura0321/Sakura-Player/releases) 下载最新版本；
 2. 删除旧版本后重新安装；
 3. 检查网络连接是否正常。

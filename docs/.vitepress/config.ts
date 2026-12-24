@@ -4,7 +4,7 @@ import llmstxt from "vitepress-plugin-llms";
 const base = "/";
 
 const socialLinks: DefaultTheme.SocialLink[] = [
-  { icon: "github", link: "https://github.com/Sakura520222/Sakura-Player" },
+  { icon: "github", link: "https://github.com/CherrySakura0321/Sakura-Player" },
 ];
 
 const zhTheme: DefaultTheme.Config = {
@@ -117,10 +117,10 @@ const zhTheme: DefaultTheme.Config = {
   footer: {
     message: `基于 AGPL-3.0 许可发布 | <a href="${base}agreement">用户协议</a> | <a href="${base}privacy">隐私策略</a>`,
     copyright:
-      "Copyright © 2025-present imsyy & SPlayer-Next contributors · Sakura Player fork by Sakura520222",
+      "Copyright © 2025-present imsyy & SPlayer-Next contributors · Sakura Player fork by CherrySakura0321",
   },
   editLink: {
-    pattern: "https://github.com/Sakura520222/Sakura-Player/blob/dev/docs/:path?plain=1",
+    pattern: "https://github.com/CherrySakura0321/Sakura-Player/blob/dev/docs/:path?plain=1",
     text: "查看或编辑此页",
   },
   lastUpdated: {
@@ -239,10 +239,10 @@ const enTheme: DefaultTheme.Config = {
   footer: {
     message: `Released under AGPL-3.0 | <a href="${base}en/agreement">User Agreement</a> | <a href="${base}en/privacy">Privacy Policy</a>`,
     copyright:
-      "Copyright © 2025-present imsyy & SPlayer-Next contributors · Sakura Player fork by Sakura520222",
+      "Copyright © 2025-present imsyy & SPlayer-Next contributors · Sakura Player fork by CherrySakura0321",
   },
   editLink: {
-    pattern: "https://github.com/Sakura520222/Sakura-Player/blob/dev/docs/:path?plain=1",
+    pattern: "https://github.com/CherrySakura0321/Sakura-Player/blob/dev/docs/:path?plain=1",
     text: "View or edit this page",
   },
   lastUpdated: {
@@ -263,7 +263,7 @@ export default defineConfig({
   srcExclude: ["superpowers/**"],
   head: [
     ["link", { rel: "icon", href: `${base}favicon.png` }],
-    ["meta", { name: "author", content: "Sakura520222" }],
+    ["meta", { name: "author", content: "CherrySakura0321" }],
     [
       "meta",
       {

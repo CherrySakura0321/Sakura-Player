@@ -5,7 +5,7 @@ import { appVersion, getArtistCacheDir } from "@main/utils/config";
 import { toCacheUrl } from "@main/utils/protocol";
 
 /** MusicBrainz User-Agent */
-const UA = `SakuraPlayer/${appVersion} (https://github.com/Sakura520222/Sakura-Player)`;
+const UA = `SakuraPlayer/${appVersion} (https://github.com/CherrySakura0321/Sakura-Player)`;
 
 /** 预取并发数 */
 const PREFETCH_CONCURRENCY = 2;

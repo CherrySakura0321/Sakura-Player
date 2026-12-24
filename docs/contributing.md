@@ -23,7 +23,7 @@ FFmpeg 随 `ffmpeg_audio` 静态编译，无需安装系统 FFmpeg。首次构�
 
 ```bash
 # 克隆仓库
-git clone https://github.com/Sakura520222/Sakura-Player.git
+git clone https://github.com/CherrySakura0321/Sakura-Player.git
 cd Sakura-Player
 
 # 安装依赖

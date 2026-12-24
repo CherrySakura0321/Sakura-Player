@@ -5,7 +5,7 @@
 **Last updated: November 27, 2026**
 
 > [!IMPORTANT]
-> Sakura Player is an unofficial fork of [SPlayer-Next](https://github.com/SPlayer-Dev/SPlayer-Next), maintained by [Sakura520222](https://github.com/Sakura520222). “We” in this policy means only this fork's maintainer and contributors to its modifications; it makes no data-processing promises on behalf of imsyy, `SPlayer-Dev`, or third-party service operators. Fork modifications are dated **2026-10-13**. Original copyright and applicable notices are retained in the repository's `NOTICE` and `LICENSE`.
+> Sakura Player is an unofficial fork of [SPlayer-Next](https://github.com/SPlayer-Dev/SPlayer-Next), maintained by [CherrySakura0321](https://github.com/CherrySakura0321). “We” in this policy means only this fork's maintainer and contributors to its modifications; it makes no data-processing promises on behalf of imsyy, `SPlayer-Dev`, or third-party service operators. Fork modifications are dated **2026-10-13**. Original copyright and applicable notices are retained in the repository's `NOTICE` and `LICENSE`.
 
 This English translation is provided for convenience. If it differs from the [Chinese policy](/privacy), the Chinese text prevails.
 
@@ -62,6 +62,6 @@ Updates are published in this fork's repository documentation and may also be me
 
 ## 9. Contact
 
-- [GitHub Issues](https://github.com/Sakura520222/Sakura-Player/issues)
+- [GitHub Issues](https://github.com/CherrySakura0321/Sakura-Player/issues)
 - Fork maintainer's email: sakura520222@outlook.com
 - [Upstream provenance](https://github.com/SPlayer-Dev/SPlayer-Next): upstream authors' contact details are provenance, not privacy contacts for this fork.
