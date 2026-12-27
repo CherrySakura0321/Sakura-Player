@@ -10,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   clear: vi.fn(),
   replaceAll: vi.fn(),
   sync: vi.fn(),
+  syncVocalSettings: vi.fn(),
   syncDynamicIslandVisibility: vi.fn(),
   applyDesktopLyricLock: vi.fn(),
   applyDesktopLyricAlwaysOnTop: vi.fn(),
@@ -52,6 +53,7 @@ vi.mock("@main/server", () => ({}));
 vi.mock("@main/services/mcp/http", () => ({}));
 vi.mock("@main/services/orpheus", () => ({}));
 vi.mock("@main/services/thumbnail", () => ({}));
+vi.mock("./vocalBalance", () => ({ syncVocalSettings: mocks.syncVocalSettings }));
 
 import { registerConfigIpc } from "./config";
 
@@ -86,6 +88,16 @@ describe("更新配置入口", () => {
     expect(mocks.set).not.toHaveBeenCalled();
     expect(mocks.sync).not.toHaveBeenCalled();
   });
+
+  it.each(["system.vocalSeparationEnabled", "system.keepVocalBalanceOnTrackChange"])(
+    "保存 %s 后同步人声分离设置",
+    (keyPath) => {
+      mocks.handlers.get("config:set")!(null, keyPath, true);
+      expect(mocks.set).toHaveBeenCalledWith(keyPath, true);
+      expect(mocks.syncVocalSettings).toHaveBeenCalledOnce();
+      expect(mocks.set).toHaveBeenCalledBefore(mocks.syncVocalSettings);
+    },
+  );
 
   it("暂停隐藏开关写入后立即同步窗口并广播配置", () => {
     const config = { hideWhenPaused: true };
@@ -127,6 +139,7 @@ describe("更新配置入口", () => {
     expect(mocks.applyDesktopLyricAlwaysOnTop).toHaveBeenCalledExactlyOnceWith(true);
     expect(mocks.applyDynamicIslandAlwaysOnTop).toHaveBeenCalledExactlyOnceWith(false);
     expect(mocks.refreshPowerBlocker).toHaveBeenCalledOnce();
+    expect(mocks.syncVocalSettings).toHaveBeenCalledOnce();
     expect(mocks.syncCompanion).toHaveBeenCalledOnce();
     expect(mocks.broadcast).toHaveBeenCalledWith("companion:configChange", companion);
     expect(mocks.broadcast).toHaveBeenCalledWith("desktopLyric:configChange", desktopLyric);
