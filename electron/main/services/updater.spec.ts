@@ -130,7 +130,7 @@ describe.each(["win32", "linux"])("统一更新任务（%s）", (platform) => {
     expect(updater.allowDowngrade).toBe(false);
     expect(mocks.feed).toHaveBeenCalledWith({
       provider: "github",
-      owner: "Sakura520222",
+      owner: "CherrySakura0321",
       repo: "Sakura-Player",
     });
   });

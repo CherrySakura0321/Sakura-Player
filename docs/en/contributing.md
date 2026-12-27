@@ -22,7 +22,7 @@ sudo apt-get install --no-install-recommends -y \
 ## Getting started
 
 ```bash
-git clone https://github.com/Sakura520222/Sakura-Player.git
+git clone https://github.com/CherrySakura0321/Sakura-Player.git
 cd Sakura-Player
 pnpm install
 pnpm dev

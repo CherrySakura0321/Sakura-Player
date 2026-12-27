@@ -5,7 +5,7 @@
 **最近更新：2026 年 11 月 27 日**
 
 > [!IMPORTANT]
-> Sakura Player 是基于 [SPlayer-Next](https://github.com/SPlayer-Dev/SPlayer-Next) 的非官方 Fork，由 [Sakura520222](https://github.com/Sakura520222) 维护。本政策中的“我们”仅指本分支维护者及本分支修改的贡献者，不代表上游作者 imsyy、`SPlayer-Dev` 或第三方服务运营方作出数据处理承诺。Fork 修改日期为 **2026-10-13**；原始版权和适用声明保留，详见仓库中的 `NOTICE` 与 `LICENSE`。
+> Sakura Player 是基于 [SPlayer-Next](https://github.com/SPlayer-Dev/SPlayer-Next) 的非官方 Fork，由 [CherrySakura0321](https://github.com/CherrySakura0321) 维护。本政策中的“我们”仅指本分支维护者及本分支修改的贡献者，不代表上游作者 imsyy、`SPlayer-Dev` 或第三方服务运营方作出数据处理承诺。Fork 修改日期为 **2026-10-13**；原始版权和适用声明保留，详见仓库中的 `NOTICE` 与 `LICENSE`。
 
 欢迎使用 Sakura Player（以下简称“本软件”）。本隐私政策说明本软件在您的设备上如何处理、存储与保护相关信息，以及您所拥有的管理选项。
 
@@ -114,7 +114,7 @@
 
 如果您对本隐私政策的内容、您的个人信息安全或相关疑问有任何意见、建议或申诉，您可以通过以下方式与开发者取得联系：
 
-- **GitHub 社区 Issue**：[https://github.com/Sakura520222/Sakura-Player/issues](https://github.com/Sakura520222/Sakura-Player/issues)
+- **GitHub 社区 Issue**：[https://github.com/CherrySakura0321/Sakura-Player/issues](https://github.com/CherrySakura0321/Sakura-Player/issues)
 - **本分支维护者邮箱**：sakura520222@outlook.com
 - **上游来源**：[SPlayer-Next](https://github.com/SPlayer-Dev/SPlayer-Next)；上游作者的联系方式属于来源信息，不是本分支的隐私联系渠道。
 

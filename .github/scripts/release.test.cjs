@@ -10,7 +10,7 @@ const { getReleaseMetadata } = require("./release-metadata.cjs");
 const { prepareReleaseAssets } = require("./prepare-release-assets.cjs");
 const { withFixture } = require("./release-fixtures.cjs");
 
-const repo = "Sakura520222/Sakura-Player";
+const repo = "CherrySakura0321/Sakura-Player";
 const commit = "a".repeat(40);
 const tag = "v1.2.0-beta.1";
 const notesDir = path.join(__dirname, "../release-notes");

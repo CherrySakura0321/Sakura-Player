@@ -161,7 +161,7 @@ const pendingName = computed(() => {
 const isEmpty = computed(() => list.value.length === 0);
 
 /** 插件开发文档 */
-const DOCS_URL = "https://github.com/Sakura520222/Sakura-Player/tree/dev/docs/plugins/";
+const DOCS_URL = "https://github.com/CherrySakura0321/Sakura-Player/tree/dev/docs/plugins/";
 /** 提交入口 */
 const SUBMIT_URL = "https://github.com/SPlayer-Dev/plugins/issues/new/choose";
 

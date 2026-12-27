@@ -6,16 +6,16 @@
 
 <p>🎵 A cross-platform desktop music player for local libraries, self-hosted media, timed lyrics, and AI lyric assistance.</p>
 
-<p>An unofficial fork of <a href="https://github.com/SPlayer-Dev/SPlayer-Next">SPlayer-Next</a>, maintained by <a href="https://github.com/Sakura520222">Sakura520222</a>.</p>
+<p>An unofficial fork of <a href="https://github.com/SPlayer-Dev/SPlayer-Next">SPlayer-Next</a>, maintained by <a href="https://github.com/CherrySakura0321">CherrySakura0321</a>.</p>
 
-[![Stars](https://img.shields.io/github/stars/Sakura520222/Sakura-Player?style=flat)](https://github.com/Sakura520222/Sakura-Player/stargazers)
-[![Release](https://img.shields.io/github/v/release/Sakura520222/Sakura-Player)](https://github.com/Sakura520222/Sakura-Player/releases)
-[![License](https://img.shields.io/github/license/Sakura520222/Sakura-Player)](https://github.com/Sakura520222/Sakura-Player/blob/dev/LICENSE)
-[![Issues](https://img.shields.io/github/issues/Sakura520222/Sakura-Player)](https://github.com/Sakura520222/Sakura-Player/issues)
+[![Stars](https://img.shields.io/github/stars/CherrySakura0321/Sakura-Player?style=flat)](https://github.com/CherrySakura0321/Sakura-Player/stargazers)
+[![Release](https://img.shields.io/github/v/release/CherrySakura0321/Sakura-Player)](https://github.com/CherrySakura0321/Sakura-Player/releases)
+[![License](https://img.shields.io/github/license/CherrySakura0321/Sakura-Player)](https://github.com/CherrySakura0321/Sakura-Player/blob/dev/LICENSE)
+[![Issues](https://img.shields.io/github/issues/CherrySakura0321/Sakura-Player)](https://github.com/CherrySakura0321/Sakura-Player/issues)
 
 [简体中文](./README.md) | **English**
 
-[Download](https://sakura-player.pyabunny.com/en/download.html) · [User Guide](https://sakura-player.pyabunny.com/en/guide.html) · [AI Features](https://sakura-player.pyabunny.com/en/ai.html) · [Report an Issue](https://github.com/Sakura520222/Sakura-Player/issues)
+[Download](https://sakura-player.pyabunny.com/en/download.html) · [User Guide](https://sakura-player.pyabunny.com/en/guide.html) · [AI Features](https://sakura-player.pyabunny.com/en/ai.html) · [Report an Issue](https://github.com/CherrySakura0321/Sakura-Player/issues)
 
 </div>
 
@@ -95,7 +95,7 @@ Disable this feature in **Settings → Player → Playback control → Find Song
 ## Downloads and Documentation
 
 - The [download page](https://sakura-player.pyabunny.com/en/download.html) offers x64/ARM64 packages for Windows, macOS, and Linux. Check your architecture and installation form.
-- Browse historical releases on [GitHub Releases](https://github.com/Sakura520222/Sakura-Player/releases). [Nightly](https://github.com/Sakura520222/Sakura-Player/releases/tag/nightly) is a separate rolling development release.
+- Browse historical releases on [GitHub Releases](https://github.com/CherrySakura0321/Sakura-Player/releases). [Nightly](https://github.com/CherrySakura0321/Sakura-Player/releases/tag/nightly) is a separate rolling development release.
 - Choose a channel in **Settings → About → Update**. In-app versus manual updates depend on platform and installation form; see [update methods](https://sakura-player.pyabunny.com/en/download.html#update-methods).
 - See the [documentation site](https://sakura-player.pyabunny.com/en/) and [user guide](https://sakura-player.pyabunny.com/en/guide.html) for workflows. Account permissions and third-party availability also determine which service features work.
 
@@ -125,7 +125,7 @@ Core performance features are powered by Rust-based native modules:
 ### Getting Started
 
 ```bash
-git clone https://github.com/Sakura520222/Sakura-Player.git
+git clone https://github.com/CherrySakura0321/Sakura-Player.git
 cd Sakura-Player
 pnpm install
 pnpm dev

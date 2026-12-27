@@ -13,7 +13,7 @@ export interface Contributor {
 }
 
 /* 仓库标识 */
-const repoSlug = "Sakura520222/Sakura-Player";
+const repoSlug = "CherrySakura0321/Sakura-Player";
 const repoOwner = repoSlug.split("/")[0];
 
 /**

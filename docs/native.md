@@ -110,7 +110,7 @@ SKIP_NATIVE_BUILD=true pnpm dev
 
 ## 对齐验证
 
-主歌词声学对齐的歌曲样本、警告覆盖与复现命令见 [声学对齐验证记录](https://github.com/Sakura520222/Sakura-Player/blob/dev/native/lyric-alignment/ACOUSTIC_VALIDATION.md)。下方记录的是辅助歌词对齐的验证。
+主歌词声学对齐的歌曲样本、警告覆盖与复现命令见 [声学对齐验证记录](https://github.com/CherrySakura0321/Sakura-Player/blob/dev/native/lyric-alignment/ACOUSTIC_VALIDATION.md)。下方记录的是辅助歌词对齐的验证。
 
 ### 测试与复现
 

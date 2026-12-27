@@ -56,5 +56,5 @@ softwareupdate --install-rosetta --agree-to-license
 ## 仍然无法解决？
 
 1. 退出播放器，将 Finder 中的 `Sakura Player.app` 移到废纸篓，保留用户数据；
-2. 重新从 [GitHub Releases](https://github.com/Sakura520222/Sakura-Player/releases) 下载与你的芯片架构匹配的版本；
+2. 重新从 [GitHub Releases](https://github.com/CherrySakura0321/Sakura-Player/releases) 下载与你的芯片架构匹配的版本；
 3. 使用方法一移除隔离属性后再打开。Gatekeeper 排错无需清空音乐库、登录信息或设置。

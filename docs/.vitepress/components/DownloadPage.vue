@@ -109,7 +109,7 @@ import {
 } from "../utils/downloadAssets";
 import { fetchChannelReleases, type ChannelReleases } from "../utils/downloadReleases";
 
-const GITHUB_REPO = "Sakura520222/Sakura-Player";
+const GITHUB_REPO = "CherrySakura0321/Sakura-Player";
 const RELEASES_URL = `https://github.com/${GITHUB_REPO}/releases`;
 const { lang } = useData();
 const copy = computed(() => DOWNLOAD_PAGE_COPY[lang.value.startsWith("en") ? "en" : "zh"]);

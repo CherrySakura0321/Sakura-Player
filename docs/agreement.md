@@ -7,7 +7,7 @@
 **最近更新：2026 年 10 月 18 日**
 
 > [!IMPORTANT]
-> Sakura Player 是基于 [SPlayer-Next](https://github.com/SPlayer-Dev/SPlayer-Next) 的**非官方二次开发版本**，由 GitHub 用户 [Sakura520222](https://github.com/Sakura520222) 维护，与原项目作者及 `SPlayer-Dev` 组织无隶属关系，也不代表其作出承诺。原软件由 imsyy 及上游贡献者开发，其版权、许可和适用的原始声明予以保留。本协议说明本分支的行为与第三方服务风险，不将上游作者列为本分支的服务提供者或协议当事人。Fork 修改日期为 **2026-10-13**，来源与原始版权声明见仓库中的 `NOTICE`。
+> Sakura Player 是基于 [SPlayer-Next](https://github.com/SPlayer-Dev/SPlayer-Next) 的**非官方二次开发版本**，由 GitHub 用户 [CherrySakura0321](https://github.com/CherrySakura0321) 维护，与原项目作者及 `SPlayer-Dev` 组织无隶属关系，也不代表其作出承诺。原软件由 imsyy 及上游贡献者开发，其版权、许可和适用的原始声明予以保留。本协议说明本分支的行为与第三方服务风险，不将上游作者列为本分支的服务提供者或协议当事人。Fork 修改日期为 **2026-10-13**，来源与原始版权声明见仓库中的 `NOTICE`。
 
 欢迎使用 Sakura Player（以下简称“本软件”）。本软件是一款免费、开源的跨平台桌面音乐播放器。在您下载、安装、复制、运行或以任何方式使用本软件之前，请务必认真阅读并充分理解本协议的全部内容，**尤其是以加粗或其他显著方式标识的免除或限制责任、争议解决与适用法律等条款**。
 
@@ -19,7 +19,7 @@
 
 为便于理解，本协议中下列术语的含义如下：
 
-- **“开发者”/“我们”**：仅指本分支维护者 `Sakura520222` 及参与本分支修改的贡献者。上游作者 imsyy、GitHub 组织 `SPlayer-Dev` 及上游贡献者保有各自作品的版权，但不因本分支的发布而承担本协议中的维护、服务或隐私承诺。
+- **“开发者”/“我们”**：仅指本分支维护者 `CherrySakura0321` 及参与本分支修改的贡献者。上游作者 imsyy、GitHub 组织 `SPlayer-Dev` 及上游贡献者保有各自作品的版权，但不因本分支的发布而承担本协议中的维护、服务或隐私承诺。
 - **“用户”/“您”**：指下载、安装或使用本软件的个人或组织。
 - **“本地内容”**：指存储于您自有设备本地或您有权访问的存储介质中的音频文件。
 - **“在线平台”**：指由第三方独立运营的公开在线音乐服务平台。
@@ -53,7 +53,7 @@
 
   3.3 **网络远程交互条款（AGPL 核心）**：若您修改本软件，并通过计算机网络向第三方提供与之交互的服务（包括但不限于 Web、API 或远程访问），您必须依据 AGPL-3.0 第 13 条向该等用户提供您所运行版本的完整对应源代码。
 
-  3.4 本软件官方源代码托管地址为：<https://github.com/Sakura520222/Sakura-Player>。
+  3.4 本软件官方源代码托管地址为：<https://github.com/CherrySakura0321/Sakura-Player>。
 
   3.5 本协议用于说明软件功能、第三方服务风险、商标与适用法律等事项，不限制 AGPL-3.0 已授予的权利。当本协议与 AGPL-3.0 存在冲突时，**以 AGPL-3.0 为准**。
 
@@ -159,7 +159,7 @@
 
 ## 十、官方分发渠道与安全风险
 
-10.1 **官方渠道**：本分支的版本信息与安装包发布于 GitHub 仓库 <https://github.com/Sakura520222/Sakura-Player>。上游原版的官方发布渠道为 <https://github.com/SPlayer-Dev/SPlayer-Next> 及其官方网站 <https://splayer-next.imsyy.top>。
+10.1 **官方渠道**：本分支的版本信息与安装包发布于 GitHub 仓库 <https://github.com/CherrySakura0321/Sakura-Player>。上游原版的官方发布渠道为 <https://github.com/SPlayer-Dev/SPlayer-Next> 及其官方网站 <https://splayer-next.imsyy.top>。
 
 10.2 **第三方线路与再分发**：除上述官方渠道外，第三方网站、网盘、应用商店、论坛或个人提供的转载、重新打包或再分发均不受开发者控制，**不构成官方发布行为**。
 
@@ -247,8 +247,8 @@
 
 如对本协议有任何疑问、意见或需要反馈问题，您可通过以下方式联系：
 
-- **GitHub 仓库（本分支）**：<https://github.com/Sakura520222/Sakura-Player>
-- **问题反馈（本分支）**：<https://github.com/Sakura520222/Sakura-Player/issues>
+- **GitHub 仓库（本分支）**：<https://github.com/CherrySakura0321/Sakura-Player>
+- **问题反馈（本分支）**：<https://github.com/CherrySakura0321/Sakura-Player/issues>
 - **上游原项目**：<https://github.com/SPlayer-Dev/SPlayer-Next>
 - **本分支维护者邮箱**：sakura520222@outlook.com
 - **原项目作者邮箱**：imsyy1024@gmail.com（保留自上游协议，仅作为来源信息，不是本分支的支持或隐私联系邮箱）

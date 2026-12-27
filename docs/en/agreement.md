@@ -9,13 +9,13 @@
 This English translation is provided for convenience. If it differs from the [Chinese agreement](/agreement), the Chinese text prevails.
 
 > [!IMPORTANT]
-> Sakura Player is an **unofficial fork** of [SPlayer-Next](https://github.com/SPlayer-Dev/SPlayer-Next), maintained by GitHub user [Sakura520222](https://github.com/Sakura520222). It is not affiliated with the original authors or the `SPlayer-Dev` organization and makes no promises on their behalf. The original software was developed by imsyy and upstream contributors; their copyright, license, and applicable original notices are retained. This agreement describes this fork and third-party risks; it does not make upstream authors service providers or parties to this fork's agreement. Fork modifications are dated **2026-10-13**; provenance and original copyright notices are in the repository's `NOTICE`.
+> Sakura Player is an **unofficial fork** of [SPlayer-Next](https://github.com/SPlayer-Dev/SPlayer-Next), maintained by GitHub user [CherrySakura0321](https://github.com/CherrySakura0321). It is not affiliated with the original authors or the `SPlayer-Dev` organization and makes no promises on their behalf. The original software was developed by imsyy and upstream contributors; their copyright, license, and applicable original notices are retained. This agreement describes this fork and third-party risks; it does not make upstream authors service providers or parties to this fork's agreement. Fork modifications are dated **2026-10-13**; provenance and original copyright notices are in the repository's `NOTICE`.
 
 Sakura Player is a free and open-source cross-platform desktop music player. This agreement provides functionality, risk, and responsibility information. **Exercising rights to use, copy, modify, or redistribute the software under AGPL-3.0 does not require separate acceptance of this agreement.** Third-party services have their own terms. Minors should review the relevant features with a guardian.
 
 ## 1. Definitions
 
-- **Developer / we:** Only this fork's maintainer, `Sakura520222`, and contributors to this fork's modifications. The upstream author imsyy, the `SPlayer-Dev` GitHub organization, and upstream contributors retain their respective copyrights but assume no maintenance, service, or privacy promises in this fork's agreement.
+- **Developer / we:** Only this fork's maintainer, `CherrySakura0321`, and contributors to this fork's modifications. The upstream author imsyy, the `SPlayer-Dev` GitHub organization, and upstream contributors retain their respective copyrights but assume no maintenance, service, or privacy promises in this fork's agreement.
 - **User / you:** Any individual or organization that installs or uses the software.
 - **Local content:** Audio stored on your devices or storage you are authorized to access.
 - **Online platform:** A public online music service operated independently by a third party.
@@ -36,7 +36,7 @@ Sakura Player is licensed under the GNU Affero General Public License v3.0. The 
 
 When copying, modifying, or redistributing the software, comply with AGPL-3.0, including preserving notices, providing corresponding source where required, identifying modifications, and not imposing incompatible additional restrictions. If a modified version is offered for remote network interaction, AGPL-3.0 section 13 may require offering its complete corresponding source to those users.
 
-The official source repository is <https://github.com/Sakura520222/Sakura-Player>. This agreement explains functionality, third-party risks, trademarks, and applicable law; it does not reduce rights granted by AGPL-3.0. If a conflict exists, AGPL-3.0 prevails.
+The official source repository is <https://github.com/CherrySakura0321/Sakura-Player>. This agreement explains functionality, third-party risks, trademarks, and applicable law; it does not reduce rights granted by AGPL-3.0. If a conflict exists, AGPL-3.0 prevails.
 
 ## 4. Scope and acceptable use
 
@@ -90,7 +90,7 @@ The software does not include developer-controlled telemetry or usage analytics 
 
 ## 10. Distribution channels and security
 
-This fork publishes version information and packages through <https://github.com/Sakura520222/Sakura-Player>. The upstream original is distributed through <https://github.com/SPlayer-Dev/SPlayer-Next> and its official website <https://splayer-next.imsyy.top>.
+This fork publishes version information and packages through <https://github.com/CherrySakura0321/Sakura-Player>. The upstream original is distributed through <https://github.com/SPlayer-Dev/SPlayer-Next> and its official website <https://splayer-next.imsyy.top>.
 
 Other mirrors, app stores, repackaged builds, and redistributions are not controlled or verified by the developers and are not official releases. They may be modified, outdated, bundled, or malicious.
 
@@ -132,8 +132,8 @@ If a provision is invalid or unenforceable, the remaining provisions continue to
 
 ## 19. Contact
 
-- [GitHub repository (this fork)](https://github.com/Sakura520222/Sakura-Player)
-- [Issue tracker (this fork)](https://github.com/Sakura520222/Sakura-Player/issues)
+- [GitHub repository (this fork)](https://github.com/CherrySakura0321/Sakura-Player)
+- [Issue tracker (this fork)](https://github.com/CherrySakura0321/Sakura-Player/issues)
 - [Upstream project](https://github.com/SPlayer-Dev/SPlayer-Next)
 - Fork maintainer's email: sakura520222@outlook.com
 - Original author's email (retained from the upstream agreement as provenance, not a support or privacy contact for this fork): imsyy1024@gmail.com

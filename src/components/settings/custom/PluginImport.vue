@@ -6,7 +6,7 @@ import { isExternalUrl, openExternal } from "@/utils/url";
 defineOptions({ inheritAttrs: false });
 
 /** 插件开发文档地址 */
-const DOCS_URL = "https://github.com/Sakura520222/Sakura-Player/tree/dev/docs/plugins/";
+const DOCS_URL = "https://github.com/CherrySakura0321/Sakura-Player/tree/dev/docs/plugins/";
 
 const { t } = useI18n();
 const pluginsStore = usePluginsStore();

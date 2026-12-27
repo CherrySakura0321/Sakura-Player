@@ -4,7 +4,7 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 ## Project Overview
 
-Sakura Player — desktop music player on **Electron + Vue 3 + TypeScript**, with Rust native modules (NAPI-RS) for audio decoding, system media integration, and Windows taskbar lyric. Unofficial fork of SPlayer-Next (successor to SPlayer), maintained by Sakura520222.
+Sakura Player — desktop music player on **Electron + Vue 3 + TypeScript**, with Rust native modules (NAPI-RS) for audio decoding, system media integration, and Windows taskbar lyric. Unofficial fork of SPlayer-Next (successor to SPlayer), maintained by CherrySakura0321.
 
 `CLAUDE.md` (Claude Code) and `.github/copilot-instructions.md` (Copilot) hold the counterpart guidance for other agents — update them alongside this file.
 

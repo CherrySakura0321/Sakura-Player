@@ -73,7 +73,7 @@ splayer.player.on("trackChange", ({ track }) => {
 说明插件要做什么、何时触发、有哪些设置，以及需要连接的服务。可以使用以下提示词：
 
 ```text
-请先读取 https://sakura520222.github.io/Sakura-Player/llms.txt 及与任务有关的文档，
+请先读取 https://sakura-player.pyabunny.com/llms.txt 及与任务有关的文档，
 为 Sakura Player 开发一个插件：
 
 功能：歌曲切换时记录曲目名称，可在插件设置中关闭。

@@ -27,6 +27,6 @@ If media keys do not work, close applications that may capture them and review *
 
 ## Update failures
 
-1. Download the latest build from [GitHub Releases](https://github.com/Sakura520222/Sakura-Player/releases).
+1. Download the latest build from [GitHub Releases](https://github.com/CherrySakura0321/Sakura-Player/releases).
 2. Remove the old application and reinstall.
 3. Check your network connection.

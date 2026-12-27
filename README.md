@@ -6,16 +6,16 @@
 
 <p>🎵 跨平台桌面音乐播放器，支持本地曲库、自建媒体源、逐字歌词与 AI 歌词辅助</p>
 
-<p>基于 <a href="https://github.com/SPlayer-Dev/SPlayer-Next">SPlayer-Next</a> 的非官方二次开发版本，由 <a href="https://github.com/Sakura520222">Sakura520222</a> 维护</p>
+<p>基于 <a href="https://github.com/SPlayer-Dev/SPlayer-Next">SPlayer-Next</a> 的非官方二次开发版本，由 <a href="https://github.com/CherrySakura0321">CherrySakura0321</a> 维护</p>
 
-[![Stars](https://img.shields.io/github/stars/Sakura520222/Sakura-Player?style=flat)](https://github.com/Sakura520222/Sakura-Player/stargazers)
-[![Release](https://img.shields.io/github/v/release/Sakura520222/Sakura-Player)](https://github.com/Sakura520222/Sakura-Player/releases)
-[![License](https://img.shields.io/github/license/Sakura520222/Sakura-Player)](https://github.com/Sakura520222/Sakura-Player/blob/dev/LICENSE)
-[![Issues](https://img.shields.io/github/issues/Sakura520222/Sakura-Player)](https://github.com/Sakura520222/Sakura-Player/issues)
+[![Stars](https://img.shields.io/github/stars/CherrySakura0321/Sakura-Player?style=flat)](https://github.com/CherrySakura0321/Sakura-Player/stargazers)
+[![Release](https://img.shields.io/github/v/release/CherrySakura0321/Sakura-Player)](https://github.com/CherrySakura0321/Sakura-Player/releases)
+[![License](https://img.shields.io/github/license/CherrySakura0321/Sakura-Player)](https://github.com/CherrySakura0321/Sakura-Player/blob/dev/LICENSE)
+[![Issues](https://img.shields.io/github/issues/CherrySakura0321/Sakura-Player)](https://github.com/CherrySakura0321/Sakura-Player/issues)
 
 **简体中文** | [English](./README.en.md)
 
-[下载](https://sakura-player.pyabunny.com/download.html) · [使用指南](https://sakura-player.pyabunny.com/guide.html) · [AI 功能](https://sakura-player.pyabunny.com/ai.html) · [问题反馈](https://github.com/Sakura520222/Sakura-Player/issues)
+[下载](https://sakura-player.pyabunny.com/download.html) · [使用指南](https://sakura-player.pyabunny.com/guide.html) · [AI 功能](https://sakura-player.pyabunny.com/ai.html) · [问题反馈](https://github.com/CherrySakura0321/Sakura-Player/issues)
 
 </div>
 
@@ -94,7 +94,7 @@ AI 歌词功能支持 OpenAI Compatible 与 Anthropic 协议，使用你配置�
 ## 下载与文档
 
 - [下载页面](https://sakura-player.pyabunny.com/download.html)提供 Windows / macOS / Linux 的 x64 与 ARM64 安装包选择；请核对设备架构及安装形式
-- [GitHub Releases](https://github.com/Sakura520222/Sakura-Player/releases)保留历史发行；[Nightly](https://github.com/Sakura520222/Sakura-Player/releases/tag/nightly)为独立滚动开发版
+- [GitHub Releases](https://github.com/CherrySakura0321/Sakura-Player/releases)保留历史发行；[Nightly](https://github.com/CherrySakura0321/Sakura-Player/releases/tag/nightly)为独立滚动开发版
 - 在 **设置 → 关于软件 → 更新** 中选择通道；应用内更新或手动下载安装取决于平台与安装形式，详见[更新说明](https://sakura-player.pyabunny.com/download.html#更新方式)
 - 完整操作流程见[文档站](https://sakura-player.pyabunny.com/)与[使用指南](https://sakura-player.pyabunny.com/guide.html)；平台与服务功能也受账号权限和第三方接口可用性影响
 
@@ -124,7 +124,7 @@ AI 歌词功能支持 OpenAI Compatible 与 Anthropic 协议，使用你配置�
 ### 快速开始
 
 ```bash
-git clone https://github.com/Sakura520222/Sakura-Player.git
+git clone https://github.com/CherrySakura0321/Sakura-Player.git
 cd Sakura-Player
 
 # 安装依赖
