@@ -2812,7 +2812,46 @@
     },
     "showSongHighlightMarks": {
       "label": "进度条高潮标记",
-      "description": "在播放进度条上标记高潮起点并在高潮期间展示多彩脉冲效果，关闭后仍可使用工具栏跳转按钮"
+      "description": "在播放进度条上标记高潮起点，关闭后仍可使用工具栏跳转按钮"
+    },
+    "songHighlightEffect": {
+      "label": "高潮反馈特效",
+      "description": "播放进入高潮区间后在已播进度段展示的视觉反馈，默认关闭",
+      "options": {
+        "none": "无特效",
+        "flow": "流光脉冲",
+        "shimmer": "丝滑扫光",
+        "neon": "霓虹呼吸",
+        "wave": "双层波纹",
+        "beat": "律动脉冲"
+      }
+    },
+    "songHighlightColorPreset": {
+      "label": "高潮特效配色",
+      "description": "选择特效使用的色板；跟随主题会在全屏封面页自动适配封面主色",
+      "options": {
+        "theme": "跟随主题",
+        "spectrum": "彩虹光谱",
+        "aurora": "极光青蓝",
+        "sunset": "落日流霞",
+        "sakura": "樱花粉紫",
+        "cyber": "赛博霓虹",
+        "custom": "自定义双色"
+      }
+    },
+    "songHighlightCustomColor": {
+      "label": "自定义主色",
+      "description": "高潮特效渐变起始色，与辅色设为相同时即为纯色"
+    },
+    "songHighlightCustomSecondaryColor": {
+      "label": "自定义辅色",
+      "description": "高潮特效渐变过渡色，与主色设为相同时即为纯色"
+    },
+    "songHighlightPreview": {
+      "label": "实时效果预览",
+      "hint": "白边细线之后为高潮段反馈",
+      "regular": "常规细条",
+      "capsule": "全屏胶囊"
     },
     "showWordTranslation": {
       "label": "逐字翻译高亮",

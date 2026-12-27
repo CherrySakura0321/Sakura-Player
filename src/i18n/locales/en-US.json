@@ -2821,7 +2821,46 @@
     },
     "showSongHighlightMarks": {
       "label": "Highlight marks on progress bar",
-      "description": "Show highlight start markers and a colorful pulse effect during highlights on the progress bar; the toolbar seek button remains available when off"
+      "description": "Show highlight start markers on the progress bar; the toolbar seek button remains available when off"
+    },
+    "songHighlightEffect": {
+      "label": "Highlight feedback effect",
+      "description": "Visual feedback on the played highlight segment during chorus playback, off by default",
+      "options": {
+        "none": "None",
+        "flow": "Aurora Flow",
+        "shimmer": "Silk Shimmer",
+        "neon": "Neon Glow",
+        "wave": "Dual Wave",
+        "beat": "Beat Pulse"
+      }
+    },
+    "songHighlightColorPreset": {
+      "label": "Highlight effect colors",
+      "description": "Choose the effect palette; Follow theme adapts automatically to cover art in full-screen mode",
+      "options": {
+        "theme": "Follow theme",
+        "spectrum": "Rainbow Spectrum",
+        "aurora": "Aurora Cyan",
+        "sunset": "Sunset Glow",
+        "sakura": "Sakura Blossom",
+        "cyber": "Cyber Neon",
+        "custom": "Custom Dual Colors"
+      }
+    },
+    "songHighlightCustomColor": {
+      "label": "Custom primary color",
+      "description": "Starting color of the highlight gradient; matches secondary for a solid color"
+    },
+    "songHighlightCustomSecondaryColor": {
+      "label": "Custom secondary color",
+      "description": "Transition color of the highlight gradient; matches primary for a solid color"
+    },
+    "songHighlightPreview": {
+      "label": "Live effect preview",
+      "hint": "Feedback renders after the start marker",
+      "regular": "Slim bar",
+      "capsule": "Full-screen capsule"
     },
     "showWordTranslation": {
       "label": "Word-timed translation",

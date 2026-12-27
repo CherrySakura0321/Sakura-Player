@@ -56,6 +56,13 @@ export type SpringPreset =
 /** 歌词混合模式 */
 export type LyricBlendMode = "normal" | "screen" | "plus-lighter";
 
+/** 进度条高潮反馈特效样式 */
+export type SongHighlightEffect = "none" | "flow" | "shimmer" | "neon" | "wave" | "beat";
+
+/** 进度条高潮特效配色方案 */
+export type SongHighlightColorPreset =
+  "theme" | "spectrum" | "aurora" | "sunset" | "sakura" | "cyber" | "custom";
+
 /** 弹簧预设参数映射 */
 export const SPRING_PRESETS: Record<
   Exclude<SpringPreset, "custom">,
@@ -297,8 +304,16 @@ export interface PlayerSettings {
   showProgressTooltip: boolean;
   /** 自动查询并标记当前歌曲的高潮 */
   showSongHighlight: boolean;
-  /** 在进度条上显示高潮起点标记与多彩脉冲效果 */
+  /** 在进度条上显示高潮起点标记 */
   showSongHighlightMarks: boolean;
+  /** 高潮区间播放反馈特效 */
+  songHighlightEffect: SongHighlightEffect;
+  /** 高潮特效配色方案 */
+  songHighlightColorPreset: SongHighlightColorPreset;
+  /** 高潮特效自定义主色 */
+  songHighlightCustomColor: string;
+  /** 高潮特效自定义辅色 */
+  songHighlightCustomSecondaryColor: string;
   /** 进度条悬浮时显示歌词 */
   showProgressLyric: boolean;
   /** 进度调节吸附最近歌词 */

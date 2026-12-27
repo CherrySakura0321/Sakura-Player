@@ -3,7 +3,13 @@ import { useStatusStore } from "@/stores/status";
 import { useSettingsStore } from "@/stores/settings";
 import { useSongHighlightStore } from "@/stores/songHighlight";
 import { useProgressLyric } from "@/composables/useProgressLyric";
+import { getBassPulse } from "@/services/audioFeatures";
+import { acquireFft, releaseFft } from "@/services/fftCapture";
+import { getFftFrame } from "@/services/playback";
+import { materialKey } from "@/themes/material";
+import { fullPlayerContextKey } from "@/components/player/FullPlayer/context";
 import * as player from "@/core/player";
+import HighlightEffectLayer from "./HighlightEffectLayer.vue";
 
 const props = withDefaults(
   defineProps<{
@@ -16,15 +22,42 @@ const props = withDefaults(
   { cover: false, thumbSize: 12, trackHeight: 3 },
 );
 
+const BASS_ATTACK = 0.48;
+const BASS_DECAY = 0.14;
+
 const status = useStatusStore();
 const settings = useSettingsStore();
 const highlight = useSongHighlightStore();
 const { formatTooltip, snapToNearestLyric } = useProgressLyric();
 
-/** 是否在进度条上展示高潮标记与脉冲效果 */
+const progressRootRef = ref<HTMLElement>();
+const documentVisibility = useDocumentVisibility();
+const themeMaterial = inject(materialKey, undefined);
+const fullPlayer = inject(fullPlayerContextKey, null);
+
+/** 是否拖拽中及拖拽临时毫秒位置（用于律动脉冲提前响应） */
+const isDragging = ref(false);
+const dragPreviewValue = ref<number | null>(null);
+
+/** 是否正在播放 */
+const isPlaying = computed(() => (status.state !== undefined ? status.state === "playing" : true));
+
+/** 当前进度条所在界面是否处于可见且活跃状态 */
+const isSurfaceVisible = computed(() => {
+  if (documentVisibility.value !== "visible") return false;
+  if (themeMaterial && !themeMaterial.value.visible) return false;
+  if (fullPlayer) return fullPlayer.contentActive.value;
+  if (status.isPlayerExpanded === true) return false;
+  return true;
+});
+
+/** 是否在进度条上展示高潮标记 */
 const showHighlightMarks = computed(
   () => highlight.enabled && settings.player.showSongHighlightMarks && status.duration > 0,
 );
+
+/** 当前启用的高潮反馈特效 */
+const activeEffect = computed(() => settings.player.songHighlightEffect ?? "none");
 
 /** 根据最大轨道高度选用胶囊顶部高光样式 */
 const isThickTrack = computed(
@@ -45,14 +78,14 @@ const startMarkers = computed(() => {
 });
 
 /**
- * 计算当前值（含手动拖拽实时位置）下激活的高潮脉冲裁剪区域
- * 仅在当前仍处于高潮区间内时生效，并以已越过的最右侧标记作为起点；高潮结束后恢复普通进度条
+ * 计算当前值（含手动拖拽实时位置）下激活的高潮区间左边界百分比
+ * 仅在开启特效且仍处于高潮区间内时生效，并以已越过的最右侧标记作为起点；高潮结束后恢复普通进度条
  * @param value - 滑块当前毫秒位置
- * @returns 单元素裁剪字符串数组（未激活时为空数组）
+ * @returns 单元素左边界百分比数组（未激活或无特效时为空数组）
  */
-const getActivePulseClips = (value: number): string[] => {
+const getActivePulseLeftPercents = (value: number): string[] => {
   const duration = status.duration;
-  if (!showHighlightMarks.value || duration <= 0) return [];
+  if (!showHighlightMarks.value || activeEffect.value === "none" || duration <= 0) return [];
   const inActiveSegment = highlight.segments.some((segment) => {
     const endMs = segment.endMs ?? duration;
     if (value < segment.startMs) return false;
@@ -66,9 +99,82 @@ const getActivePulseClips = (value: number): string[] => {
   }
   if (rightmostStart === undefined || value <= rightmostStart) return [];
 
-  const leftPct = ((rightmostStart / duration) * 100).toFixed(4);
-  return [`inset(0 calc(100% - var(--s-slider-progress)) 0 ${leftPct}%)`];
+  return [((rightmostStart / duration) * 100).toFixed(4)];
 };
+
+/** 律动脉冲采样状态 */
+let smoothedPulse = 0;
+let lastFftFrame: readonly [number[], number[]] = [[], []];
+let fftAcquired = false;
+
+/** 从最新 FFT 帧读取低频能量并写入 CSS 变量，绕开 Vue 响应式 */
+const updateBeatLevel = (): void => {
+  const data = getFftFrame();
+  if (!data || data[0].length === 0 || data === lastFftFrame) return;
+  lastFftFrame = data;
+  const pulse = getBassPulse(data);
+  const smoothFactor = pulse > smoothedPulse ? BASS_ATTACK : BASS_DECAY;
+  smoothedPulse += smoothFactor * (pulse - smoothedPulse);
+  progressRootRef.value?.style.setProperty("--hl-beat", smoothedPulse.toFixed(3));
+};
+
+const { resume: resumeBeatLoop, pause: pauseBeatLoop } = useRafFn(updateBeatLevel, {
+  immediate: false,
+});
+
+/**
+ * 停止律动 FFT 采样
+ * @param reset - 是否同时归零能量值（暂停态保留当前亮度，退出高潮或关闭特效时归零）
+ */
+const stopBeatSampling = (reset: boolean): void => {
+  pauseBeatLoop();
+  if (fftAcquired) {
+    releaseFft();
+    fftAcquired = false;
+  }
+  if (reset) {
+    smoothedPulse = 0;
+    lastFftFrame = [[], []];
+    progressRootRef.value?.style.setProperty("--hl-beat", "0");
+  }
+};
+
+/** 当前是否处于高潮脉冲激活状态（用于控制 FFT 采样） */
+const hasActivePulse = computed(
+  () => getActivePulseLeftPercents(dragPreviewValue.value ?? status.position).length > 0,
+);
+
+/** 仅在律动脉冲生效、处于高潮段、正在播放且画面可见且未减弱动效时订阅 FFT */
+const shouldSampleBeat = computed(
+  () =>
+    activeEffect.value === "beat" &&
+    hasActivePulse.value &&
+    isPlaying.value &&
+    isSurfaceVisible.value &&
+    !settings.reducedMotion,
+);
+
+watch(
+  shouldSampleBeat,
+  (active) => {
+    if (active) {
+      if (!fftAcquired) {
+        acquireFft();
+        fftAcquired = true;
+      }
+      resumeBeatLoop();
+      return;
+    }
+    const keepCurrentFrame =
+      activeEffect.value === "beat" && hasActivePulse.value && !isPlaying.value;
+    stopBeatSampling(!keepCurrentFrame);
+  },
+  { immediate: true },
+);
+
+onBeforeUnmount(() => {
+  stopBeatSampling(true);
+});
 
 /**
  * 计算高潮起点细线的水平定位样式，容器已裁剪在轨道内部，不超出进度条边界
@@ -84,17 +190,34 @@ const markerStyle = (startMs: number) => {
   };
 };
 
+/** 同步拖拽中的预览进度以支持律动脉冲即时响应 */
+const onSeekDragStart = (value: number): void => {
+  isDragging.value = true;
+  dragPreviewValue.value = value;
+};
+
+/** 更新拖拽中预览进度 */
+const onSeekChange = (value: number): void => {
+  if (isDragging.value) dragPreviewValue.value = value;
+};
+
 /**
  * 拖动播放进度时沿用歌词吸附设置
  * @param value - 用户拖动到的毫秒位置
  */
 const onSeekDragEnd = (value: number): void => {
+  isDragging.value = false;
+  dragPreviewValue.value = null;
   void player.seek(snapToNearestLyric(value));
 };
 </script>
 
 <template>
-  <div class="player-progress relative min-w-0" :class="{ 'player-progress--cover': cover }">
+  <div
+    ref="progressRootRef"
+    class="player-progress relative min-w-0"
+    :class="{ 'player-progress--cover': cover }"
+  >
     <SSlider
       :model-value="status.position"
       :glow="status.transitioning"
@@ -108,27 +231,26 @@ const onSeekDragEnd = (value: number): void => {
       :hide-thumb="hideThumb"
       :show-popover="settings.player.showProgressTooltip"
       :cover="cover"
+      @drag-start="onSeekDragStart"
+      @change="onSeekChange"
       @drag-end="onSeekDragEnd"
     >
       <template #popover="{ value }">{{ formatTooltip(value) }}</template>
       <template #fill-overlay="{ value, trackSize }">
-        <template v-if="showHighlightMarks">
-          <div
-            v-for="(clipPath, index) in getActivePulseClips(value)"
+        <template v-if="showHighlightMarks && activeEffect !== 'none'">
+          <HighlightEffectLayer
+            v-for="(leftPercent, index) in getActivePulseLeftPercents(value)"
             :key="index"
-            data-highlight-pulse
-            aria-hidden="true"
-            class="player-progress-pulse absolute left-0 w-full top-1/2 -translate-y-1/2 rounded-full overflow-hidden pointer-events-none transition-[height] duration-280 ease-out"
-            :class="{ 'player-progress-pulse--capsule': isThickTrack }"
-            :style="{
-              height: `${trackSize}px`,
-              clipPath,
-            }"
-          >
-            <div class="player-progress-pulse-spectrum absolute inset-y-0 left-0" />
-            <div class="player-progress-pulse-wave absolute inset-y-0 left-0" />
-            <div class="player-progress-pulse-sheen absolute inset-0" />
-          </div>
+            :effect="activeEffect"
+            :color-preset="settings.player.songHighlightColorPreset ?? 'theme'"
+            :custom-primary="settings.player.songHighlightCustomColor ?? '#4285f4'"
+            :custom-secondary="settings.player.songHighlightCustomSecondaryColor ?? '#a142f4'"
+            :cover="cover"
+            :track-size="trackSize"
+            :is-thick-track="isThickTrack"
+            :left-percent="leftPercent"
+            :paused="!isPlaying"
+          />
         </template>
       </template>
       <template #track-overlay="{ trackSize }">
@@ -154,20 +276,10 @@ const onSeekDragEnd = (value: number): void => {
 </template>
 
 <style scoped>
-.player-progress {
-  --hl-pulse-peak: 0.42;
-  --hl-sheen-max: 0.22;
-}
-
-.dark .player-progress:not(.player-progress--cover),
-.player-progress--cover {
-  --hl-pulse-peak: 0.56;
-  --hl-sheen-max: 0.28;
-}
-
 .player-progress-highlight-mark {
   width: 3.5px;
   box-sizing: border-box;
+  border-radius: 9999px;
   background-color: rgb(255 255 255 / 0.98);
   border-inline: 1px solid rgb(0 0 0 / 0.88);
 }
@@ -178,96 +290,11 @@ const onSeekDragEnd = (value: number): void => {
     inset 0 -0.75px 0 rgb(0 0 0 / 0.75);
 }
 
-.player-progress-pulse-spectrum,
-.player-progress-pulse-wave {
-  width: 200%;
-  background-size: 50% 100%;
-  background-repeat: repeat-x;
-  transform: translate3d(-25%, 0, 0);
-}
-
-.player-progress-pulse-spectrum {
-  background-image: linear-gradient(
-    90deg,
-    #4285f4 0%,
-    #2ec4b6 18%,
-    #34a853 34%,
-    #fbbc05 52%,
-    #ea4335 70%,
-    #a142f4 86%,
-    #4285f4 100%
-  );
-}
-
-.player-progress-pulse-wave {
-  background-image: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgb(255 255 255 / 0.08) 15%,
-    rgb(255 255 255 / var(--hl-pulse-peak)) 28%,
-    rgb(255 255 255 / 0.08) 41%,
-    transparent 52%,
-    rgb(255 255 255 / 0.06) 68%,
-    rgb(255 255 255 / calc(var(--hl-pulse-peak) * 0.75)) 80%,
-    rgb(255 255 255 / 0.06) 92%,
-    transparent 100%
-  );
-}
-
-.player-progress-pulse-sheen {
-  opacity: 0.16;
-  background: rgb(255 255 255 / var(--hl-sheen-max));
-}
-
-.player-progress-pulse--capsule .player-progress-pulse-sheen {
-  background: linear-gradient(
-    to bottom,
-    rgb(255 255 255 / calc(var(--hl-sheen-max) * 1.1)),
-    rgb(255 255 255 / calc(var(--hl-sheen-max) * 0.25)) 60%,
-    transparent
-  );
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  html:not([data-reduced-motion]):not([data-theme-visibility="hidden"])
-    .player-progress-pulse-spectrum {
-    animation: player-progress-pulse-flow 3.2s linear infinite;
-  }
-
-  html:not([data-reduced-motion]):not([data-theme-visibility="hidden"])
-    .player-progress-pulse-wave {
-    animation: player-progress-pulse-flow 1.9s linear infinite;
-  }
-
-  html:not([data-reduced-motion]):not([data-theme-visibility="hidden"])
-    .player-progress-pulse-sheen {
-    animation: player-progress-pulse-breath 1.4s ease-in-out infinite alternate;
-  }
-}
-
 @media (forced-colors: active) {
   .player-progress-highlight-mark {
     forced-color-adjust: none;
     background-color: Canvas;
     border-color: CanvasText;
-  }
-}
-
-@keyframes player-progress-pulse-flow {
-  from {
-    transform: translate3d(-50%, 0, 0);
-  }
-  to {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes player-progress-pulse-breath {
-  from {
-    opacity: 0.1;
-  }
-  to {
-    opacity: 0.95;
   }
 }
 </style>

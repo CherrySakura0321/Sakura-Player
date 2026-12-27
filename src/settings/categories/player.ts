@@ -2,7 +2,14 @@ import { useSettingsStore } from "@/stores/settings";
 import type { SettingCategory } from "@/types/settings-schema";
 import DeviceSelector from "@/components/settings/custom/DeviceSelector.vue";
 import AutoMixComponents from "@/components/settings/custom/AutoMixComponents.vue";
+import SongHighlightPreview from "@/components/settings/custom/SongHighlightPreview.vue";
 import { audioOutputModeSetting } from "@/settings/audioOutputMode";
+import {
+  DEFAULT_HIGHLIGHT_PRIMARY_COLOR,
+  DEFAULT_HIGHLIGHT_SECONDARY_COLOR,
+  SONG_HIGHLIGHT_COLOR_PRESETS,
+  SONG_HIGHLIGHT_EFFECTS,
+} from "@/utils/songHighlightEffect";
 import IconLucidePlay from "~icons/lucide/play";
 import { getActiveDeviceId } from "@/core/player";
 import { setDeviceVolume } from "@/services/deviceVolume";
@@ -39,6 +46,64 @@ const playerCategory: SettingCategory = {
               type: "switch",
               binding: { store: "settings", path: "player.showSongHighlightMarks" },
               defaultValue: true,
+            },
+            {
+              key: "songHighlightEffect",
+              type: "select",
+              binding: { store: "settings", path: "player.songHighlightEffect" },
+              defaultValue: "none",
+              options: SONG_HIGHLIGHT_EFFECTS.map((effect) => ({
+                value: effect,
+                labelKey: `settings.songHighlightEffect.options.${effect}`,
+              })),
+              visible: () => useSettingsStore().player.showSongHighlightMarks,
+              childrenCondition: () =>
+                useSettingsStore().player.showSongHighlightMarks &&
+                useSettingsStore().player.songHighlightEffect !== "none",
+              hideChildren: true,
+              children: [
+                {
+                  key: "songHighlightColorPreset",
+                  type: "select",
+                  binding: { store: "settings", path: "player.songHighlightColorPreset" },
+                  defaultValue: "theme",
+                  options: SONG_HIGHLIGHT_COLOR_PRESETS.map((preset) => ({
+                    value: preset,
+                    labelKey: `settings.songHighlightColorPreset.options.${preset}`,
+                  })),
+                  childrenCondition: () =>
+                    useSettingsStore().player.songHighlightColorPreset === "custom",
+                  hideChildren: true,
+                  children: [
+                    {
+                      key: "songHighlightCustomColor",
+                      type: "color",
+                      binding: { store: "settings", path: "player.songHighlightCustomColor" },
+                      defaultValue: DEFAULT_HIGHLIGHT_PRIMARY_COLOR,
+                      showAlpha: false,
+                      colorFormat: "hex",
+                    },
+                    {
+                      key: "songHighlightCustomSecondaryColor",
+                      type: "color",
+                      binding: {
+                        store: "settings",
+                        path: "player.songHighlightCustomSecondaryColor",
+                      },
+                      defaultValue: DEFAULT_HIGHLIGHT_SECONDARY_COLOR,
+                      showAlpha: false,
+                      colorFormat: "hex",
+                    },
+                  ],
+                },
+                {
+                  key: "songHighlightPreview",
+                  type: "custom",
+                  component: SongHighlightPreview,
+                  fullWidth: true,
+                  searchable: false,
+                },
+              ],
             },
           ],
         },

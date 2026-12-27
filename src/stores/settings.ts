@@ -20,6 +20,12 @@ import { ALL_PLATFORMS } from "@shared/types/platform";
 import { defaultSystemConfig } from "@shared/defaults/settings";
 import { setByPath } from "@shared/utils/path";
 import { DEFAULT_SKIP_TRACK_KEYWORDS } from "@/utils/preset/skipKeywords";
+import {
+  DEFAULT_HIGHLIGHT_PRIMARY_COLOR,
+  DEFAULT_HIGHLIGHT_SECONDARY_COLOR,
+  isSongHighlightColorPreset,
+  isSongHighlightEffect,
+} from "@/utils/songHighlightEffect";
 import { useThemeStore } from "./theme";
 
 /**
@@ -171,6 +177,10 @@ export const useSettingsStore = defineStore(
       showProgressTooltip: true,
       showSongHighlight: true,
       showSongHighlightMarks: true,
+      songHighlightEffect: "none",
+      songHighlightColorPreset: "theme",
+      songHighlightCustomColor: DEFAULT_HIGHLIGHT_PRIMARY_COLOR,
+      songHighlightCustomSecondaryColor: DEFAULT_HIGHLIGHT_SECONDARY_COLOR,
       showProgressLyric: false,
       snapToLyric: false,
       showLyricInBar: true,
@@ -443,6 +453,12 @@ export const useSettingsStore = defineStore(
         appearance.sidebarPlaylistOrder = reconcilePlaylistOrder(appearance.sidebarPlaylistOrder);
         if (!["mesh", "isolation", "pixi", "titanium"].includes(player.playerBgRenderer)) {
           player.playerBgRenderer = "mesh";
+        }
+        if (!isSongHighlightEffect(player.songHighlightEffect)) {
+          player.songHighlightEffect = "none";
+        }
+        if (!isSongHighlightColorPreset(player.songHighlightColorPreset)) {
+          player.songHighlightColorPreset = "theme";
         }
       },
     },

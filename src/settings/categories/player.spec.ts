@@ -8,7 +8,13 @@ import playerCategory from "./player";
 const mocks = vi.hoisted(() => ({
   enabled: false as boolean | string,
   cache: { enabled: false, cacheStreaming: false },
-  player: { preloadNextTrack: false, transitionMode: "none" },
+  player: {
+    preloadNextTrack: false,
+    transitionMode: "none",
+    showSongHighlightMarks: true,
+    songHighlightEffect: "none",
+    songHighlightColorPreset: "theme",
+  },
   confirm: vi.fn(),
   setSystem: vi.fn(),
 }));
@@ -42,6 +48,9 @@ const item = playerCategory
 const transitionItem = playerCategory
   .sections!.flatMap((section) => section.items)
   .find((item) => item.key === "transitionMode")!;
+const highlightItem = playerCategory
+  .sections!.flatMap((section) => section.items)
+  .find((item) => item.key === "showSongHighlight")!;
 /**
  * 创建点击后回传指定值的按钮桩组件
  * @param value - 点击时提交的设置值
@@ -158,5 +167,51 @@ describe("播放过渡设置", () => {
     expect(transitionItem.confirm!.when!("crossfade")).toBe(true);
     expect(transitionItem.confirm!.when!("automix")).toBe(true);
     expect(transitionItem.confirm!.when!("none")).toBe(false);
+  });
+});
+
+describe("高潮反馈特效设置项", () => {
+  it("默认不加特效，支持切换预置效果与自定义双色条件展开", () => {
+    const effectItem = highlightItem.children!.find(
+      (child) => child.key === "songHighlightEffect",
+    )!;
+    const colorPresetItem = effectItem.children!.find(
+      (child) => child.key === "songHighlightColorPreset",
+    )!;
+    const previewItem = effectItem.children!.find((child) => child.key === "songHighlightPreview")!;
+
+    expect(effectItem.defaultValue).toBe("none");
+    expect(effectItem.options?.map((option) => option.value)).toEqual([
+      "none",
+      "flow",
+      "shimmer",
+      "neon",
+      "wave",
+      "beat",
+    ]);
+    expect(colorPresetItem.defaultValue).toBe("theme");
+    expect(colorPresetItem.options?.map((option) => option.value)).toEqual([
+      "theme",
+      "spectrum",
+      "aurora",
+      "sunset",
+      "sakura",
+      "cyber",
+      "custom",
+    ]);
+    expect(previewItem.type).toBe("custom");
+
+    mocks.player.showSongHighlightMarks = true;
+    mocks.player.songHighlightEffect = "none";
+    expect(effectItem.visible!()).toBe(true);
+    expect(effectItem.childrenCondition!()).toBe(false);
+
+    mocks.player.songHighlightEffect = "flow";
+    expect(effectItem.childrenCondition!()).toBe(true);
+
+    mocks.player.songHighlightColorPreset = "theme";
+    expect(colorPresetItem.childrenCondition!()).toBe(false);
+    mocks.player.songHighlightColorPreset = "custom";
+    expect(colorPresetItem.childrenCondition!()).toBe(true);
   });
 });
