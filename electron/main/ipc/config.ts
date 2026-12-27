@@ -38,6 +38,7 @@ import { startServer, stopServer } from "@main/server";
 import { startMcpServer, stopMcpServer } from "@main/services/mcp/http";
 import { setOrpheusProtocolRegistered } from "@main/services/orpheus";
 import { setTaskbarThumbnailEnabled } from "@main/services/thumbnail";
+import { syncVocalSettings } from "./vocalBalance";
 import { getUpdateState, syncUpdateChannel } from "@main/services/updater";
 import { UPDATE_CHANNELS } from "@shared/types/settings";
 import { refreshPowerBlocker } from "@main/utils/powerBlocker";
@@ -53,6 +54,11 @@ const applyConfigChange = (keyPath: string, value: unknown): void => {
     broadcast("companion:configChange", store.get("companion"));
   }
   switch (keyPath) {
+    case "system":
+    case "system.vocalSeparationEnabled":
+    case "system.keepVocalBalanceOnTrackChange":
+      syncVocalSettings();
+      break;
     case "localLyric":
     case "localLyric.repoDirs":
     case "localLyric.enableLocalLyricOverride":
@@ -188,6 +194,7 @@ export const registerConfigIpc = (): void => {
     broadcast("desktopLyric:configChange", store.get("desktopLyric"));
     broadcast("dynamicIsland:configChange", store.get("dynamicIsland"));
     pruneLocalLyricRepos();
+    syncVocalSettings();
     syncUpdateChannel();
     syncDynamicIslandVisibility();
     refreshPowerBlocker();
@@ -205,6 +212,7 @@ export const registerConfigIpc = (): void => {
     broadcast("desktopLyric:configChange", store.get("desktopLyric"));
     broadcast("dynamicIsland:configChange", store.get("dynamicIsland"));
     pruneLocalLyricRepos();
+    syncVocalSettings();
     syncUpdateChannel();
     syncDynamicIslandVisibility();
     refreshPowerBlocker();

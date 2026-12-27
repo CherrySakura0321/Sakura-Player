@@ -39,6 +39,24 @@ const populatedConfig = (): SystemConfig => {
 };
 
 describe("系统配置同步", () => {
+  it.each(["hiddenFolders", "artistSeparators"] as const)(
+    "曲库 %s 写入失败保留原值，重试成功后应用",
+    async (field) => {
+      mocks.getAll.mockResolvedValue(populatedConfig());
+      const settings = useSettingsStore();
+      await settings.syncSystem();
+      const saved = [...settings.system.library[field]];
+      const next = field === "hiddenFolders" ? ["D:/Music/Hidden"] : ["+"];
+      const error = vi.spyOn(console, "error").mockImplementation(() => {});
+      vi.mocked(window.api.config.set).mockRejectedValueOnce(new Error("写入失败"));
+      expect(await settings.setSystem(`library.${field}`, next)).toBe(false);
+      expect(settings.system.library[field]).toEqual(saved);
+      expect(error).toHaveBeenCalledOnce();
+      expect(await settings.setSystem(`library.${field}`, next)).toBe(true);
+      expect(settings.system.library[field]).toEqual(next);
+    },
+  );
+
   it("内容未变的重新同步不产生任何响应式写入", async () => {
     const config = populatedConfig();
     // IPC 每次返回新的对象与数组引用，这里用 structuredClone 复现

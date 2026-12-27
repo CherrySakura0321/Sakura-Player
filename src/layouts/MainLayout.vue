@@ -213,4 +213,6 @@ const chrome = computed(() => theme.definition.chrome);
   <MusicCommentsDialog />
   <!-- 输出信息弹窗 -->
   <AudioInfoDialog />
+  <!-- 人声分离弹窗 -->
+  <VocalBalanceDialog />
 </template>

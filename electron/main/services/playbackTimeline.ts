@@ -2,6 +2,7 @@ import type { Track } from "@shared/types/player";
 
 interface CueRange {
   startMs: number;
+  endMs: number;
   durationMs: number;
 }
 
@@ -34,7 +35,7 @@ export function setCueTrack(track: Track | null | undefined): CueRange | null {
     Number.isFinite(end) &&
     start >= 0 &&
     end > start
-      ? { startMs: start, durationMs: end - start }
+      ? { startMs: start, endMs: end, durationMs: end - start }
       : null;
   return activeCueRange;
 }

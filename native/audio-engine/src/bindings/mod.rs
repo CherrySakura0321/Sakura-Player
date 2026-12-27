@@ -9,12 +9,14 @@ mod player;
 mod quality;
 mod scanner;
 mod tags;
+mod vocal_reader;
 
 pub use analysis::*;
 pub use player::*;
 pub use quality::*;
 pub use scanner::*;
 pub use tags::*;
+pub use vocal_reader::*;
 
 /// anyhow::Error → napi::Error 统一转换。
 ///

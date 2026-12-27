@@ -27,6 +27,7 @@ import { registerOpenccIpc } from "./opencc";
 import { registerMotionCoverIpc } from "./motionCover";
 import { registerLyricAlignmentIpc } from "./lyricAlignment";
 import { registerAutoMixIpc } from "./automix";
+import { registerVocalBalanceIpc } from "./vocalBalance";
 
 /**
  * 注册所有 IPC 处理
@@ -37,6 +38,7 @@ export const registerIpcHandlers = (onStartupComplete: () => void): void => {
   registerSystemIpc();
   registerPlayerIpc();
   registerAutoMixIpc();
+  registerVocalBalanceIpc();
   registerConfigIpc();
   registerLibraryIpc();
   registerNowPlayingIpc();

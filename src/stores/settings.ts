@@ -358,21 +358,28 @@ export const useSettingsStore = defineStore(
       .catch(() => {});
 
     /**
-     * 写入后端配置并同步本地
-     * 先就地 mutate 叶子保证 UI 即时反馈，IPC 落盘异步执行
+     * 保存主进程配置，曲库规则在写入成功后才替换已生效的列表
+     * @param keyPath - 配置路径
+     * @param value - 待保存的值
+     * @returns 主进程是否确认保存
      */
-    const setSystem = async (keyPath: string, value: unknown): Promise<void> => {
-      setByPath(system, keyPath, value);
+    const setSystem = async (keyPath: string, value: unknown): Promise<boolean> => {
+      const waitForSave =
+        keyPath === "library.hiddenFolders" || keyPath === "library.artistSeparators";
+      if (!waitForSave) setByPath(system, keyPath, value);
       try {
         await window.api.config.set(keyPath, value);
+        if (waitForSave) setByPath(system, keyPath, value);
       } catch (err) {
         console.error("[settings] config.set failed", keyPath, err);
+        return false;
       }
       if (keyPath === "player.fadeEnabled" || keyPath === "player.fadeDuration") {
         await window.api.player.setFadeDuration(
           system.player.fadeEnabled ? system.player.fadeDuration : 0,
         );
       }
+      return true;
     };
 
     /** 本地配置写入后处理 */

@@ -71,6 +71,8 @@ pub(super) fn seek_reader(
 /// 网络音频代理策略，由主进程按应用代理设置同步，不读取系统代理
 pub(crate) static HTTP_PROXY: RwLock<HttpProxy> = RwLock::new(HttpProxy::Direct);
 
+pub(super) type InputFailure = Arc<Mutex<Option<AudioErrorKind>>>;
+
 /// 根据协议打开网络或本地音频
 /// @param source - 音频地址或文件路径
 /// @param cancel_handle - 网络读取取消句柄
@@ -78,11 +80,7 @@ pub(crate) static HTTP_PROXY: RwLock<HttpProxy> = RwLock::new(HttpProxy::Direct)
 pub(super) fn open_source(
     source: &str,
     cancel_handle: HttpCancelHandle,
-) -> Result<(
-    AudioReader,
-    Option<HttpCancelHandle>,
-    Arc<Mutex<Option<AudioErrorKind>>>,
-)> {
+) -> Result<(AudioReader, Option<HttpCancelHandle>, InputFailure)> {
     let failure = Arc::new(Mutex::new(None));
     let remote = source.starts_with("http://") || source.starts_with("https://");
     let (reader, cancel) = if remote {
@@ -168,6 +166,12 @@ pub(super) fn run_decoding_loop(data: &mut DecoderData, shared: &Shared) {
         }
         match frame_result {
             Ok(Some(frame)) => {
+                // 只记录已解码帧，文件头偏移由人声读头自行获取
+                if !had_success {
+                    if let Some(pts) = frame.pts() {
+                        shared.vocal_balance.set_origin(pts.as_secs_f64());
+                    }
+                }
                 if player_resampler.process::<f32>(Some(&frame)).is_err() {
                     debug!("player resampler 处理失败，结束解码");
                     shared.mark_decode_failed();

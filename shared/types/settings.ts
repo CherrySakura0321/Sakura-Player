@@ -230,6 +230,12 @@ export interface TaskbarLyricSettings {
 export interface LibrarySettings {
   /** 扫描目录列表 */
   scanDirs: string[];
+  /** 在曲库中隐藏的文件夹 */
+  hiddenFolders: string[];
+  /** 本地曲库最短曲目时长，单位毫秒，0 表示不过滤 */
+  minDurationMs: number;
+  /** 本地音乐标签中的歌手分隔符 */
+  artistSeparators: string[];
 }
 
 /** 流媒体总开关 */
@@ -508,6 +514,10 @@ export interface SystemConfig {
     neteaseScrobbleEnabled: boolean;
     /** 播放日志上报协议 */
     neteaseScrobbleMode: NeteaseScrobbleMode;
+    /** 启用人声分离 */
+    vocalSeparationEnabled: boolean;
+    /** 切歌时保留人声分离效果 */
+    keepVocalBalanceOnTrackChange: boolean;
     /** 注册为 Orpheus 协议处理程序，抢占网页端「用客户端打开」 */
     registerOrpheusProtocol: boolean;
   };

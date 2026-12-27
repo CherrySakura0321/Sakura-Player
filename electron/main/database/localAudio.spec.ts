@@ -5,11 +5,15 @@ import type Database from "better-sqlite3";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ db: null as DatabaseSync | null }));
+vi.mock("@main/store", () => ({
+  store: { get: () => ({ minDurationMs: 5000, hiddenFolders: [] }) },
+}));
 vi.mock("./index", () => ({ getDb: () => state.db }));
 import { migrate } from "./migration";
 import {
   getAlbumList,
   getAllTracks,
+  getLibraryTracks,
   getCueTrackPathsByDirs,
   getEmbeddedCueSheets,
   getFileRecords,
@@ -87,6 +91,15 @@ describe("本地音频标签迁移", () => {
     expect(getEmbeddedCueSheets()).toEqual([
       { path: "song.flac", embedded_cue: scanned.embeddedCue },
     ]);
+  });
+
+  it("短音频在曲库隐藏后仍保留在扫描索引中", () => {
+    migrate(state.db as unknown as Database.Database);
+    state.db!.exec("UPDATE tracks SET duration = 4999");
+    expect(getLibraryTracks()).toEqual([]);
+    expect(getAllTracks()).toHaveLength(1);
+    state.db!.exec("UPDATE tracks SET duration = 5000");
+    expect(getLibraryTracks()).toHaveLength(1);
   });
 
   it("只清理指定字面量目录的 CUE 分轨", () => {

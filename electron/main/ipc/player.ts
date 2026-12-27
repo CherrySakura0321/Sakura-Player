@@ -75,6 +75,7 @@ import {
   toEnginePositionMs,
 } from "@main/services/playbackTimeline";
 import { canAutoMix } from "@main/services/automix/planner";
+import { activeVocals, commitVocalTrack } from "./vocalBalance";
 
 type AudioEngineModule = typeof import("@splayer/audio-engine");
 let eventPlayer: InstanceType<AudioEngineModule["AudioPlayer"]> | undefined;
@@ -165,6 +166,7 @@ const registerNativeEvents = (inst: InstanceType<AudioEngineModule["AudioPlayer"
           lastfm.onEnded();
           neteaseScrobble.onEnded();
         }
+        activeVocals()?.update(inst, state, activeCueRange?.endMs);
         updatePowerBlocker(state);
         // 更新缩略图工具栏和托盘菜单
         getThumbar()?.updateThumbar(state === "playing");
@@ -226,11 +228,12 @@ const registerNativeEvents = (inst: InstanceType<AudioEngineModule["AudioPlayer"
       case "position": {
         // 暂停/停止后位置定时线程可能仍有滞后事件在回调队列中，忽略非播放态的过期位置
         if (inst.getStatus().state !== "playing") break;
+        activeVocals()?.update(inst, "playing", activeCueRange?.endMs);
         const posMs = toDisplayPositionMs(toMs(event.position ?? 0));
         const durMs = toDisplayDurationMs(toMs(event.duration ?? 0));
         const endPosition = toDisplayPositionMs(
           getTransitionEndMs(
-            activeCueRange ? activeCueRange.startMs + durMs : durMs,
+            activeCueRange?.endMs ?? durMs,
             toMs(event.position ?? 0),
             inst.getSpeed(),
           ),
@@ -373,6 +376,7 @@ const completeTrackLoad = (
   const authoritative = options.meta ?? null;
   const autoPlay = options.autoPlay ?? true;
   const isRemote = authoritative != null && authoritative.source !== "local";
+  commitVocalTrack(source, options);
   const remoteCover = isRemote ? (authoritative.coverOriginal ?? authoritative.cover) : undefined;
   const coverFetchUrl =
     remoteCover && /^(https?|streaming-cover):\/\//i.test(remoteCover) ? remoteCover : undefined;
@@ -382,9 +386,13 @@ const completeTrackLoad = (
   setCurrentTransitionRange(startMs, startMs + durationMs, source, authoritative?.id);
   const displayTitle =
     authoritative?.title ?? (meta.title || source.split(/[/\\]/).pop() || source);
-  const nativeArtists = meta.artists?.length
-    ? meta.artists.map((name) => ({ name }))
-    : parseArtists(meta.artist ?? "");
+  const nativeArtists =
+    meta.artists?.length && (isRemote || meta.artists.length > 1)
+      ? meta.artists.map((name) => ({ name }))
+      : parseArtists(
+          meta.artists?.[0] ?? meta.artist ?? "",
+          isRemote ? undefined : store.get("library.artistSeparators"),
+        );
   const displayArtists = authoritative?.artists?.length ? authoritative.artists : nativeArtists;
   const nativeAlbum = parseAlbum(meta.album ?? "");
   if (nativeAlbum && meta.albumArtists?.length) nativeAlbum.artist = meta.albumArtists.join(" / ");
@@ -512,9 +520,7 @@ export const registerPlayerIpc = (): void => {
           mode,
           remainingMs: Math.round(remainingMs),
         });
-        const fallbackEndMs = activeCueRange
-          ? activeCueRange.startMs + activeCueRange.durationMs
-          : toMs(current.getDuration());
+        const fallbackEndMs = activeCueRange?.endMs ?? toMs(current.getDuration());
         const endMs =
           mode === "gapless"
             ? fallbackEndMs
@@ -522,6 +528,7 @@ export const registerPlayerIpc = (): void => {
         const remainingSeconds =
           Math.max(0, endMs - toMs(current.getPosition())) / 1000 / current.getSpeed();
         const currentEndSeconds = mode === "gapless" && !activeCueRange ? undefined : endMs / 1000;
+        activeVocals()?.prepare(id, source, options);
         const meta = await current.transitionToPrepared(
           id,
           source,
@@ -558,6 +565,7 @@ export const registerPlayerIpc = (): void => {
           options.meta?.source === "streaming" ? options.meta.serverId : undefined;
         void streamingPlayback.stopStreamingPlayback();
         const completedSeq = beginPlaybackOperation();
+        activeVocals()?.resume(id);
         cancelPreparedTrack(id);
         const inst = getPlayer();
         const state = inst.getStatus().state as PlayerState;
@@ -632,7 +640,7 @@ export const registerPlayerIpc = (): void => {
     const nativeRange = cueRange
       ? {
           start: startSec ?? cueRange.startMs / 1000,
-          end: (cueRange.startMs + cueRange.durationMs) / 1000,
+          end: cueRange.endMs / 1000,
           cueStart: cueRange.startMs / 1000,
         }
       : startSec != null
@@ -713,8 +721,12 @@ export const registerPlayerIpc = (): void => {
         applyDisplay(source.split(/[/\\]/).pop() || source, [], "", undefined, 0);
       }
       const meta = await (async () => {
+        activeVocals()?.beforeLoad(source, options);
         try {
-          return await inst.load(source, autoPlay, options.preparedId, nativeRange);
+          const loaded = await inst.load(source, autoPlay, options.preparedId, nativeRange);
+          if (seq === loadSeq && options.preparedId && loaded.preparedPosition != null)
+            activeVocals()?.resume(options.preparedId);
+          return loaded;
         } catch (error) {
           if (
             !streamingSource ||
@@ -840,6 +852,7 @@ export const registerPlayerIpc = (): void => {
       }
       const enginePositionMs = toEnginePositionMs(positionMs);
       const positionSecs = enginePositionMs / 1000;
+      activeVocals()?.seek();
       await getPlayer().seek(positionSecs);
       if (seq !== loadSeq) return fail(ErrorCode.LOAD_SUPERSEDED);
       streamingPlayback.onStreamingSeek(positionMs);

@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   broadcast: vi.fn(),
 }));
 
+vi.mock("@main/store", () => ({ store: { get: () => ["/"] } }));
 vi.mock("node:fs/promises", () => ({
   default: { stat: vi.fn(async () => ({ mtimeMs: 20, ctimeMs: 10 })) },
 }));

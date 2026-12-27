@@ -3,6 +3,7 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { JsScanEvent, JsScannedTrack } from "@splayer/audio-engine";
 import { getEngine } from "./engine";
+import { store } from "@main/store";
 import {
   getAllTracks,
   upsertTracks,
@@ -48,9 +49,13 @@ export const scannedToUpsert = (track: JsScannedTrack): UpsertTrack => {
     path: track.path,
     title: track.title || track.path.split(/[/\\]/).pop() || track.path,
     track: track.track,
-    artists: track.tags.artists.length
-      ? track.tags.artists.map((name) => ({ name }))
-      : parseArtists(track.artist ?? ""),
+    artists:
+      track.tags.artists.length > 1
+        ? track.tags.artists.map((name) => ({ name }))
+        : parseArtists(
+            track.tags.artists[0] ?? track.artist ?? "",
+            store.get("library.artistSeparators"),
+          ),
     album: album && { ...album, artist: track.tags.albumArtists.join(" / ") || undefined },
     localTags: track.tags,
     embeddedCue: track.embeddedCue ?? undefined,
