@@ -63,6 +63,20 @@ describe("默认歌词引擎显示与配置", () => {
 
   afterEach(() => vi.unstubAllGlobals());
 
+  it("点击首行时向播放器提交提前 600 毫秒的滚动起点", async () => {
+    const wrapper = mount(Lyrics, {
+      props: { lyricLines: [makeLine("正文")] },
+      global: lyricGlobals,
+    });
+    try {
+      await flushPromises();
+      await wrapper.get(".lp-line").trigger("click");
+      expect(wrapper.emitted("seek")).toEqual([[400]]);
+    } finally {
+      wrapper.unmount();
+    }
+  });
+
   it("旧均分音译重做后保存重读仍留在主词下方，不再落到译文后面", async () => {
     const line: LyricLine = {
       ...makeLine(""),

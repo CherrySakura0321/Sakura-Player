@@ -377,6 +377,8 @@ const completeTrackLoad = (
   const autoPlay = options.autoPlay ?? true;
   const isRemote = authoritative != null && authoritative.source !== "local";
   commitVocalTrack(source, options);
+  // 曲尾交接不一定触发播放状态变化，按提交后的实际位置接续分离
+  activeVocals()?.update(getPlayer(), undefined, activeCueRange?.endMs);
   const remoteCover = isRemote ? (authoritative.coverOriginal ?? authoritative.cover) : undefined;
   const coverFetchUrl =
     remoteCover && /^(https?|streaming-cover):\/\//i.test(remoteCover) ? remoteCover : undefined;
@@ -855,6 +857,7 @@ export const registerPlayerIpc = (): void => {
       activeVocals()?.seek();
       await getPlayer().seek(positionSecs);
       if (seq !== loadSeq) return fail(ErrorCode.LOAD_SUPERSEDED);
+      activeVocals()?.update(getPlayer(), undefined, activeCueRange?.endMs);
       streamingPlayback.onStreamingSeek(positionMs);
       mediaService.setTimeline({
         currentMs: positionMs,

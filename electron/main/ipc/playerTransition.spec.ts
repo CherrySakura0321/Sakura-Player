@@ -21,6 +21,10 @@ const mocks = vi.hoisted(() => ({
   lastfmRestart: vi.fn(),
   sendToMain: vi.fn(),
   vocalEnabled: false,
+  keepBalance: false,
+  vocalPosition: { source: "current.wav", generation: 1, position: 0 },
+  preparedBalance: vi.fn(),
+  setBalance: vi.fn(),
   separate: vi.fn(),
   close: vi.fn(),
   pushVocalSegment: vi.fn(),
@@ -46,9 +50,10 @@ vi.mock("@main/services/engine", () => {
     getPosition: () => 5,
     getSpeed: () => 1,
     getVolume: () => 1,
-    getPlaybackGeneration: () => 1,
-    getVocalBalancePosition: () => ({ source: "current.wav", generation: 1, position: 0 }),
-    setVocalBalance: vi.fn(),
+    getPlaybackGeneration: () => mocks.vocalPosition.generation,
+    getVocalBalancePosition: () => mocks.vocalPosition,
+    setVocalBalance: mocks.setBalance,
+    setPreparedVocalBalance: mocks.preparedBalance,
     pushVocalSegment: mocks.pushVocalSegment,
     getCoverRaw: () => null,
     getStatus: () => ({ state: "playing", position: 5, duration: 10 }),
@@ -57,7 +62,7 @@ vi.mock("@main/services/engine", () => {
     getPlayer: () => player,
     getEngine: () => ({
       VocalAnalysisReader: class {
-        read = async () => new Float32Array(2);
+        read = async (frames: number) => new Float32Array(Math.min(frames, 60_000) * 2);
         cancel = vi.fn();
       },
     }),
@@ -177,7 +182,12 @@ const mainWindow = {
 };
 vi.mock("@main/window", () => ({ getMainWindow: () => mainWindow }));
 vi.mock("@main/store", () => ({
-  store: { get: (key: string) => key === "system.vocalSeparationEnabled" && mocks.vocalEnabled },
+  store: {
+    get: (key: string) =>
+      key === "system.keepVocalBalanceOnTrackChange"
+        ? mocks.keepBalance
+        : key === "system.vocalSeparationEnabled" && mocks.vocalEnabled,
+  },
 }));
 
 const meta = { title: "Next", duration: 10, artist: "", album: "" };
@@ -208,12 +218,99 @@ describe("交接响应的主进程竞态保护", () => {
     vi.clearAllMocks();
     mocks.handlers.clear();
     mocks.reset.length = 0;
+    mocks.vocalEnabled = false;
+    mocks.keepBalance = false;
+    mocks.vocalPosition = { source: "current.wav", generation: 1, position: 0 };
+    mocks.pushVocalSegment.mockReturnValue(true);
+    mocks.separate.mockReset().mockImplementation(async (pcm: Float32Array) => pcm.slice());
     mocks.seek.mockResolvedValue(undefined);
     mocks.load.mockResolvedValue(meta);
     mocks.streamingPrepare.mockReset().mockResolvedValue(undefined);
     mocks.streamingStop.mockResolvedValue(undefined);
     const { registerPlayerIpc } = await import("./player");
     registerPlayerIpc();
+  });
+
+  it.each([true, false])("面板关闭时手动切歌和曲尾交接按设置保留偏向 %s", async (keep) => {
+    const { registerVocalBalanceIpc } = await import("./vocalBalance");
+    registerVocalBalanceIpc();
+    mocks.vocalEnabled = true;
+    mocks.keepBalance = keep;
+    await invoke("player:load", "current.wav", {});
+    await invoke("vocalBalance:setBalance", -0.8);
+    await setImmediate();
+    mocks.vocalPosition = { source: "manual.wav", generation: 2, position: 0 };
+    expect(await invoke("player:load", "manual.wav", {})).toMatchObject({ success: true });
+    await setImmediate();
+    expect(mocks.setBalance).toHaveBeenLastCalledWith(keep ? -0.8 : 0);
+    if (!keep) {
+      await invoke("vocalBalance:setBalance", -0.8);
+      await setImmediate();
+    }
+    mocks.vocalPosition = { source: "next.wav", generation: 3, position: 0 };
+    mocks.transition.mockResolvedValueOnce(meta);
+    expect(
+      await invoke("player:transitionPrepared", "slot", "next.wav", 5000, "standard", options),
+    ).toMatchObject({ success: true });
+    await setImmediate();
+    expect(mocks.preparedBalance).toHaveBeenCalledWith("slot", keep);
+    expect(mocks.pushVocalSegment.mock.calls.map(([id]) => id)).toEqual(keep ? [1, 2, 3] : [1, 2]);
+    expect(mocks.close).toHaveBeenCalledTimes(keep ? 0 : 2);
+    await invoke("vocalBalance:setBalance", 0);
+    expect(mocks.setBalance).toHaveBeenLastCalledWith(0);
+  });
+
+  it("关闭切歌保留仍按跳转后的实际位置续接，只投递最后一次跳转的分片", async () => {
+    const { registerVocalBalanceIpc } = await import("./vocalBalance");
+    registerVocalBalanceIpc();
+    mocks.vocalEnabled = true;
+    const pending = Promise.withResolvers<Float32Array>();
+    mocks.separate.mockReturnValueOnce(pending.promise);
+    await invoke("vocalBalance:setBalance", 0.7);
+    await setImmediate();
+    for (const [generation, position] of [
+      [2, 8],
+      [3, 4],
+    ] as const) {
+      mocks.vocalPosition = { source: "current.wav", generation, position };
+      expect(await invoke("player:seek", position * 1000)).toEqual({ success: true });
+      await setImmediate();
+    }
+    pending.resolve(new Float32Array(120_000));
+    await setImmediate();
+    expect(mocks.close).not.toHaveBeenCalled();
+    expect(mocks.pushVocalSegment.mock.calls.map(([id, start]) => [id, start])).toEqual([
+      [3, 163840],
+    ]);
+    expect(mocks.setBalance).toHaveBeenLastCalledWith(0.7);
+    await invoke("vocalBalance:setBalance", 0);
+    expect(mocks.close).toHaveBeenCalledOnce();
+    await invoke("player:seek", 0);
+    expect(mocks.pushVocalSegment).toHaveBeenCalledOnce();
+  });
+
+  it("切歌时丢弃上一曲的在途结果，复用模型直到空闲回收", async () => {
+    const { registerVocalBalanceIpc } = await import("./vocalBalance");
+    registerVocalBalanceIpc();
+    mocks.vocalEnabled = true;
+    mocks.keepBalance = true;
+    const pending = Promise.withResolvers<Float32Array>();
+    mocks.separate.mockReturnValueOnce(pending.promise);
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    try {
+      await invoke("vocalBalance:setBalance", 1);
+      await setImmediate();
+      mocks.vocalPosition = { source: "next.wav", generation: 2, position: 0 };
+      await invoke("player:load", "next.wav", { preparedId: "slot" });
+      pending.resolve(new Float32Array(120_000));
+      await setImmediate();
+      expect(mocks.pushVocalSegment.mock.calls.map(([id]) => id)).toEqual([2]);
+      expect(mocks.close).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(20_000);
+      expect(mocks.close).toHaveBeenCalledOnce();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("关闭人声分离时停止推理，迟到的调节和分片不能重新生效", async () => {
@@ -230,7 +327,7 @@ describe("交接响应的主进程竞态保护", () => {
     mocks.vocalEnabled = false;
     syncVocalSettings();
     await expect(late).rejects.toThrow("人声分离已关闭");
-    pending.resolve(new Float32Array(2));
+    pending.resolve(new Float32Array(120_000));
     await setImmediate();
     expect(mocks.close).toHaveBeenCalledOnce();
     expect(mocks.pushVocalSegment).not.toHaveBeenCalled();

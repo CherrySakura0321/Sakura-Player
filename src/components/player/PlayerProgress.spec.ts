@@ -163,6 +163,17 @@ afterEach(() => {
 });
 
 describe("进度条高潮标记与可配置反馈特效", () => {
+  it("点击进度条不拖动时仅在松手后提交一次跳转", async () => {
+    const wrapper = mountProgress();
+    const hitbox = wrapper.get(".s-slider-hitbox");
+    Object.assign(hitbox.element, { setPointerCapture: vi.fn() });
+    vi.spyOn(hitbox.element, "getBoundingClientRect").mockReturnValue(new DOMRect(0, 0, 200, 12));
+    await hitbox.trigger("pointerdown", { pointerId: 1, clientX: 90 });
+    expect(state.seek).not.toHaveBeenCalled();
+    await hitbox.trigger("pointerup", { pointerId: 1, clientX: 90 });
+    expect(state.seek).toHaveBeenCalledExactlyOnceWith(90000);
+  });
+
   it("默认仅绘制不超出轨道的白色黑边起点细线，不启用高潮特效", async () => {
     useStatusStore().position = 80000;
     const wrapper = mountProgress();

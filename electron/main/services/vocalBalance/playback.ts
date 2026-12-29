@@ -78,13 +78,11 @@ const releaseModel = (): void => {
  * 串行复用同一个推理进程，预载和播放最多各持有一个在途窗口
  * @param pcm - 包含模型上下文的双声道输入
  * @param canStart - 排队后窗口是否仍需推理
- * @param signal - 预载槽位的取消信号
  * @returns 与输入对齐的人声预测，跳过过期窗口时为空
  */
 const predict = async (
   pcm: Float32Array,
   canStart: () => boolean,
-  signal?: AbortSignal,
 ): Promise<Float32Array | undefined> => {
   while (inFlight) await inFlight.catch(() => {});
   if (!canStart()) return;
@@ -93,8 +91,6 @@ const predict = async (
   separator ??= createVocalSeparator(vocalModelDir);
   const request = separator.separate(pcm);
   inFlight = request;
-  // 仅在预载实际持有推理进程时响应取消，不能中止当前曲的请求
-  signal?.addEventListener("abort", releaseModel, { once: true });
   try {
     const samples = await request;
     if (inFlight !== request) return;
@@ -104,7 +100,6 @@ const predict = async (
     if (inFlight === request) releaseModel();
     throw error;
   } finally {
-    signal?.removeEventListener("abort", releaseModel);
     if (inFlight === request) {
       inFlight = undefined;
       releaseTimer = setTimeout(releaseModel, 20_000);
@@ -145,7 +140,7 @@ export const prepareVocalIntro = async (
       while (current() && run?.pending && run.publishedUntil - run.frame < SEGMENT_FRAMES)
         await run.pending;
       if (!current()) break;
-      const prediction = await predict(window.pcm, current, signal);
+      const prediction = await predict(window.pcm, current);
       if (!prediction || !current()) break;
       const segment = joinVocals(window, prediction, slot.vocals?.tail);
       if (
@@ -168,7 +163,7 @@ export const prepareVocalIntro = async (
 };
 
 /**
- * 停止当前读头与推理，失败时保留代次，等切歌或用户重试
+ * 停止当前读头并废弃在途结果，失败时保留代次，等切歌或用户重试
  * @param result - 停止后的分离状态
  * @param generation - 发生错误的原生播放代次
  */
@@ -176,7 +171,8 @@ const stopRun = (result: "idle" | "error", generation?: number): void => {
   run?.reader.cancel();
   run = undefined;
   failedGeneration = generation;
-  releaseModel();
+  // 切歌和定位复用已加载的模型，空闲仍由推理结束后的定时器回收
+  if (target === 0 || result === "error") releaseModel();
   announce(result);
 };
 
@@ -210,6 +206,11 @@ export const setVocalTarget = (player: AudioPlayer, value: number, endMs?: numbe
 const prepare = async (player: AudioPlayer, active: Run): Promise<void> => {
   let phase = "读取";
   try {
+    // 连续跳转时等上一片推理结束再分配新窗口，过期读头无需解码
+    if (inFlight) {
+      await inFlight.catch(() => {});
+      if (run !== active) return;
+    }
     const result = await active.windows.next();
     if (run !== active) return;
     if (result.done) {

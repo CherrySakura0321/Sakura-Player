@@ -126,8 +126,11 @@ export const commitVocalTrack = (source: string, options: LoadOptions): void => 
 const playback = {
   prepare: prepareVocalTransition,
   resume: resumePreparedVocals,
-  /** 撤销旧的分离预读，保留常规预载队列 */
-  seek: () => setPreparedVocalBalance(false),
+  /** 跳转前撤销当前读头和下一曲分离预读，保留偏向与常规预载队列 */
+  seek: () => {
+    resetVocalPlayback();
+    setPreparedVocalBalance(false);
+  },
   /**
    * 新音源加载前终止旧读头，即使加载失败也不会遗留任务
    * @param source - 实际播放路径
