@@ -1,6 +1,6 @@
 use std::collections::VecDeque;
-use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, AtomicUsize, Ordering};
+use std::sync::Arc;
 use std::time::Duration;
 
 use crossbeam_queue::ArrayQueue;
@@ -61,6 +61,7 @@ pub struct Shared {
     decoded_buffer: Mutex<VecDeque<AudioChunk>>,
     decoded_capacity: AtomicUsize,
     preloading: AtomicBool,
+    defer_preload_dsp: AtomicBool,
     decoded_condvar: Condvar,
     output_buffer: ArrayQueue<OutputBlock>,
     direct: Option<DirectOutput>,
@@ -140,6 +141,7 @@ impl Shared {
             decoded_buffer: Mutex::new(VecDeque::with_capacity(FRAME_BUFFER_CAPACITY)),
             decoded_capacity: AtomicUsize::new(FRAME_BUFFER_CAPACITY),
             preloading: AtomicBool::new(false),
+            defer_preload_dsp: AtomicBool::new(false),
             decoded_condvar: Condvar::new(),
             output_buffer: ArrayQueue::new(OUTPUT_BUFFER_CAPACITY),
             direct: bits.map(|bits| DirectOutput {
@@ -229,12 +231,28 @@ impl Shared {
         let _output_guard = self.output_wait.lock();
         let _guard = self.decoded_buffer.lock();
         self.preloading.store(preloading, Ordering::Release);
+        if !preloading {
+            self.defer_preload_dsp.store(false, Ordering::Release);
+        }
         self.decoded_capacity.store(
             if preloading { 2 } else { FRAME_BUFFER_CAPACITY },
             Ordering::Relaxed,
         );
         self.decoded_condvar.notify_all();
         self.output_condvar.notify_all();
+    }
+
+    /// 预载阶段只保存解码帧，交接时按最新偏向和预读分片处理首帧
+    pub fn defer_preload_processing(&self) {
+        self.defer_preload_dsp.store(true, Ordering::Release);
+    }
+
+    /// 判断备用槽是否已有可交接的原始帧或常规处理结果
+    /// @returns 是否完成预载
+    pub fn preload_ready(&self) -> bool {
+        self.output_ready()
+            || (self.defer_preload_dsp.load(Ordering::Acquire)
+                && !self.decoded_buffer.lock().is_empty())
     }
 
     /// 绑定网络中断句柄，之后调用 stop() 会中断 HTTP IO
@@ -389,8 +407,8 @@ impl Shared {
     /// 阻塞获取待处理块；解码结束且缓冲耗尽时返回 None
     pub fn pop_decoded(&self) -> Option<AudioChunk> {
         let mut buffer = self.decoded_buffer.lock();
-        while buffer.is_empty()
-            && !self.decode_eof.load(Ordering::Acquire)
+        while ((buffer.is_empty() && !self.decode_eof.load(Ordering::Acquire))
+            || (self.defer_preload_dsp.load(Ordering::Acquire) && !buffer.is_empty()))
             && !self.is_stopping.load(Ordering::Acquire)
             && !self.output_eof.load(Ordering::Acquire)
         {
@@ -417,8 +435,13 @@ impl Shared {
     /// 按输出时长对两种采样块施加相同背压
     /// @param chunk - 待发布的 PCM 块
     fn push_block(&self, chunk: OutputBlock) {
-        let limit =
-            u64::from(self.sample_rate) * u64::from(self.channels) * OUTPUT_BUFFER_MS / 1000;
+        // 等待首片时保留足够启动的音频，收到分片后恢复正常缓冲
+        let ms = if self.vocal_balance.awaiting_segment() {
+            25
+        } else {
+            OUTPUT_BUFFER_MS
+        };
+        let limit = u64::from(self.sample_rate) * u64::from(self.channels) * ms / 1000;
         let samples = chunk.len() as u64;
         let mut pending = chunk;
         let mut wait = self.output_wait.lock();

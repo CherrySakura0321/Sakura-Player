@@ -126,6 +126,7 @@ export const setPreparedVocalBalance = (keep?: boolean): void => {
     prepared.vocals = undefined;
   }
   prepared.player.setPreparedVocalBalance(prepared.id, keep);
+  if (keep && !prepared.automix) prepareTransitionVocals(prepared);
 };
 
 /**
@@ -138,15 +139,10 @@ export const resumePreparedVocals = (id: string): void => {
 };
 
 /**
- * 临近交叉过渡或无缝接续时预读下一曲开头的人声，不阻塞交接
+ * 槽位就绪后立即预读下一曲开头的人声，手动切歌也能复用
  * @param task - 已就绪的本地预载槽位
- * @param untilArmMs - 按当前倍速距离安排交接的时间
  */
-const prepareTransitionVocals = (task: PreparedTrack, untilArmMs: number): void => {
-  if (untilArmMs > 4000) {
-    if (task.intro) setPreparedVocalBalance(false);
-    return;
-  }
+const prepareTransitionVocals = (task: PreparedTrack): void => {
   // 成功和失败均只尝试一次，明确取消后才重新准备
   if (task.intro || !store.get("system.keepVocalBalanceOnTrackChange")) return;
   task.intro = new AbortController();
@@ -181,7 +177,7 @@ export const takeTransitionReady = (remainingMs: number, speed = 1, pitch = 0): 
   )
     return null;
   if (getVocalTarget() && !prepared.automix && (prepared.gapless || prepared.preference))
-    prepareTransitionVocals(prepared, remainingWallMs - lookahead);
+    prepareTransitionVocals(prepared);
   if (remainingWallMs > lookahead) {
     notifiedId = null;
     return null;
@@ -302,6 +298,7 @@ export const prepareNextTrack = async (
       return false;
     }
     task.ready = true;
+    if (getVocalTarget() && !task.automix) prepareTransitionVocals(task);
     if (!task.automix && options?.mode !== "gapless" && preference && range && !range.analyzed) {
       range.analyzed = true;
       const began = performance.now();

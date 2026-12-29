@@ -32,11 +32,21 @@ interface Run {
 
 let target = 0;
 let run: Run | undefined;
+let lead:
+  | {
+      source: string;
+      start: number;
+      endMs?: number;
+      reader: VocalAnalysisReader;
+      windows: Run["windows"];
+      first: ReturnType<Run["windows"]["next"]>;
+      prediction: Promise<Float32Array | undefined>;
+    }
+  | undefined;
 let separator: VocalSeparator | undefined;
 let inFlight: Promise<Float32Array> | undefined;
 // 首次使用按一秒估算，后续只计模型耗时，排除网络定位和磁盘读取
 let inferenceMs = 1000;
-let releaseTimer: ReturnType<typeof setTimeout> | undefined;
 let status: Status = "idle";
 let notify: ((value: Status) => void) | undefined;
 let cueEnd: number | undefined;
@@ -68,7 +78,6 @@ const announce = (value: Status): void => {
 
 /** 释放分离子进程的模型权重与推理工作集 */
 const releaseModel = (): void => {
-  clearTimeout(releaseTimer);
   separator?.close();
   separator = undefined;
   inFlight = undefined;
@@ -86,7 +95,6 @@ const predict = async (
 ): Promise<Float32Array | undefined> => {
   while (inFlight) await inFlight.catch(() => {});
   if (!canStart()) return;
-  clearTimeout(releaseTimer);
   const begin = performance.now();
   separator ??= createVocalSeparator(vocalModelDir);
   const request = separator.separate(pcm);
@@ -100,10 +108,7 @@ const predict = async (
     if (inFlight === request) releaseModel();
     throw error;
   } finally {
-    if (inFlight === request) {
-      inFlight = undefined;
-      releaseTimer = setTimeout(releaseModel, 20_000);
-    }
+    if (inFlight === request) inFlight = undefined;
   }
 };
 
@@ -168,10 +173,12 @@ export const prepareVocalIntro = async (
  * @param generation - 发生错误的原生播放代次
  */
 const stopRun = (result: "idle" | "error", generation?: number): void => {
+  lead?.reader.cancel();
+  lead = undefined;
   run?.reader.cancel();
   run = undefined;
   failedGeneration = generation;
-  // 切歌和定位复用已加载的模型，空闲仍由推理结束后的定时器回收
+  // 非零偏向跨切歌、跳转和暂停保留模型，复位、退出或失败时释放
   if (target === 0 || result === "error") releaseModel();
   announce(result);
 };
@@ -183,6 +190,42 @@ const stopRun = (result: "idle" | "error", generation?: number): void => {
 export const resetVocalPlayback = (disable = false): void => {
   if (disable) target = 0;
   stopRun("idle");
+};
+
+/**
+ * 在原生换源或定位期间并行准备本地首片，等引擎确认音源和位置再投递
+ * @param source - 本地文件或完整缓存路径
+ * @param positionMs - 源文件绝对起点，单位为毫秒
+ * @param endMs - CUE 子曲目的绝对终点
+ */
+export const primeVocalPlayback = (source: string, positionMs: number, endMs?: number): void => {
+  if (!target || /^https?:/i.test(source)) return;
+  // 从跳转点附近开始完整窗口，避免对即将过期的片尾做一次推理
+  const start = Math.max(0, Math.floor((positionMs * SAMPLE_RATE) / 1000) - 1024);
+  const end = endMs == null ? Infinity : Math.ceil((endMs * SAMPLE_RATE) / 1000);
+  try {
+    const reader = new (getEngine().VocalAnalysisReader)(source, readStart(start));
+    const windows = vocalWindows((size) => reader.read(size), start, end);
+    // 正在推理时只排读头，连续跳转不会为每个废弃位置保留一整片音频
+    const first = inFlight
+      ? inFlight
+          .catch(() => {})
+          .then(() =>
+            lead?.reader === reader || run?.reader === reader
+              ? windows.next()
+              : windows.return(undefined),
+          )
+      : windows.next();
+    const prediction = first.then((result) => {
+      if (result.done) return;
+      return predict(result.value.pcm, () => lead?.reader === reader || run?.reader === reader);
+    });
+    lead = { source, start, endMs, reader, windows, first, prediction };
+    // 提交前失败或取消时可能没有消费者，实际接续时仍由 prepare 处理异常
+    void prediction.catch(() => {});
+  } catch {
+    playerLog.warn("人声首片预读不可用，等待播放就绪");
+  }
 };
 
 /**
@@ -202,16 +245,17 @@ export const setVocalTarget = (player: AudioPlayer, value: number, endMs?: numbe
  * 按实际播放进度分离并投递一个有效区
  * @param player - 当前播放器
  * @param active - 拥有当前预读任务的播放代次
+ * @param initial - 已在原生操作期间开始的首片
  */
-const prepare = async (player: AudioPlayer, active: Run): Promise<void> => {
+const prepare = async (player: AudioPlayer, active: Run, initial?: typeof lead): Promise<void> => {
   let phase = "读取";
   try {
     // 连续跳转时等上一片推理结束再分配新窗口，过期读头无需解码
-    if (inFlight) {
+    if (!initial && inFlight) {
       await inFlight.catch(() => {});
       if (run !== active) return;
     }
-    const result = await active.windows.next();
+    const result = await (initial?.first ?? active.windows.next());
     if (run !== active) return;
     if (result.done) {
       active.done = true;
@@ -226,14 +270,15 @@ const prepare = async (player: AudioPlayer, active: Run): Promise<void> => {
       return;
     }
     phase = "推理";
-    const prediction = await predict(window.pcm, () => {
-      if (run !== active || active.next <= active.frame) return false;
-      if (!active.playing || active.frame <= window.start) return true;
-      // 给下一片留出推理时间，避免只生效一瞬就退回原声
-      const hasNext = window.pcm.length > (window.offset + window.frames) * 2;
-      const cost = (inferenceMs * SAMPLE_RATE * player.getSpeed()) / 1000;
-      return !hasNext || active.next - active.frame >= Math.min(SEGMENT_FRAMES, 2 * cost);
-    });
+    const prediction = await (initial?.prediction ??
+      predict(window.pcm, () => {
+        if (run !== active || active.next <= active.frame) return false;
+        if (!active.playing || active.frame <= window.start) return true;
+        // 给下一片留出推理时间，避免只生效一瞬就退回原声
+        const hasNext = window.pcm.length > (window.offset + window.frames) * 2;
+        const cost = (inferenceMs * SAMPLE_RATE * player.getSpeed()) / 1000;
+        return !hasNext || active.next - active.frame >= Math.min(SEGMENT_FRAMES, 2 * cost);
+      }));
     if (run !== active) return;
     if (!prediction) {
       active.start = active.next;
@@ -295,6 +340,16 @@ export const updateVocalPlayback = (
     generation = position.generation;
     if (failedGeneration === generation) return;
     const frame = Math.round(position.position * SAMPLE_RATE);
+    const initial =
+      !intro &&
+      lead?.source === position.source &&
+      lead.endMs === endMs &&
+      frame >= lead.start &&
+      frame < lead.start + SEGMENT_FRAMES
+        ? lead
+        : undefined;
+    if (lead && !initial) lead.reader.cancel();
+    lead = undefined;
     const sameGeneration = run?.generation === generation;
     const pausedBeforeStart = run && !run.pending && state === "paused" && frame < run.start;
     if (!run || !sameGeneration || pausedBeforeStart || intro) {
@@ -303,14 +358,16 @@ export const updateVocalPlayback = (
         if (run || failedGeneration != null) resetVocalPlayback();
         player.setVocalBalance(target);
       }
-      const start = Math.floor(Math.max(0, frame) / SEGMENT_FRAMES) * SEGMENT_FRAMES;
+      const start =
+        initial?.start ?? Math.floor(Math.max(0, frame) / SEGMENT_FRAMES) * SEGMENT_FRAMES;
       const next = Math.max(start, intro?.next ?? 0);
       const end = endMs == null ? Infinity : Math.ceil((endMs * SAMPLE_RATE) / 1000);
-      const reader = new (getEngine().VocalAnalysisReader)(position.source, readStart(next));
+      const reader =
+        initial?.reader ?? new (getEngine().VocalAnalysisReader)(position.source, readStart(next));
       run = {
         generation,
         reader,
-        windows: vocalWindows((size) => reader.read(size), next, end),
+        windows: initial?.windows ?? vocalWindows((size) => reader.read(size), next, end),
         start: intro?.start ?? start,
         next,
         tail: intro?.next === next ? intro.tail : undefined,
@@ -330,7 +387,7 @@ export const updateVocalPlayback = (
       frame >= (run.publishedUntil < 0 ? run.start + SEGMENT_FRAMES : run.publishedUntil);
     announce(covered ? "ready" : missed ? "slow" : "preparing");
     if (!run.pending && !run.done && run.next <= frame + SEGMENT_FRAMES * 2) {
-      run.pending = prepare(player, run);
+      run.pending = prepare(player, run, initial);
     }
   } catch {
     playerLog.warn("人声预读初始化失败", { generation });

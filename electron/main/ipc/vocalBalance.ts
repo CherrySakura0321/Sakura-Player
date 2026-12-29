@@ -14,6 +14,7 @@ import {
 import {
   getVocalTarget,
   onVocalStatus,
+  primeVocalPlayback,
   resetVocalPlayback,
   setVocalTarget,
   updateVocalPlayback,
@@ -126,19 +127,28 @@ export const commitVocalTrack = (source: string, options: LoadOptions): void => 
 const playback = {
   prepare: prepareVocalTransition,
   resume: resumePreparedVocals,
-  /** 跳转前撤销当前读头和下一曲分离预读，保留偏向与常规预载队列 */
-  seek: () => {
+  /**
+   * 跳转时保留偏向和常规预载队列，提前准备目标位置
+   * @param positionMs - 源文件上的绝对毫秒位置
+   */
+  seek: (positionMs: number) => {
     resetVocalPlayback();
     setPreparedVocalBalance(false);
+    const position = getPlayer().getVocalBalancePosition();
+    if (position) primeVocalPlayback(position.source, positionMs, current?.cueEndMs);
   },
+  cancel: resetVocalPlayback,
   /**
    * 新音源加载前终止旧读头，即使加载失败也不会遗留任务
    * @param source - 实际播放路径
    * @param options - 本次加载选项
+   * @param startMs - 源文件上的绝对毫秒起点
    */
-  beforeLoad(source: string, options: LoadOptions) {
+  beforeLoad(source: string, options: LoadOptions, startMs: number) {
     if (options.preparedId) prepareVocalTransition(options.preparedId, source, options);
     resetVocalPlayback();
+    if (!options.preparedId && keepBalance(source, options))
+      primeVocalPlayback(source, startMs, options.meta?.cueEndMs);
   },
   update: updateVocalPlayback,
 };

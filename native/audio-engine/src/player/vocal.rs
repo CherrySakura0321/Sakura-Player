@@ -3,6 +3,12 @@ use crate::decoder::vocal_balance::{VocalSegment, MODEL_RATE};
 use super::{InnerPlayer, PlayerState, Shared};
 
 impl InnerPlayer {
+    /// 在解码线程启动前取得当前偏向，避免首批原声按普通播放深度排队
+    /// @returns 当前会话的目标偏向
+    pub(crate) fn vocal_target(&self) -> f32 {
+        self.vocal_balance
+    }
+
     /// 根据标识查找就绪或交接中的下一曲，避免迟到的控制和分片影响新槽位
     /// @param id - 预载槽位标识
     /// @returns 对应音频队列、文件起点秒数和偏向继承开关

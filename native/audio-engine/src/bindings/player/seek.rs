@@ -86,6 +86,7 @@ impl AudioPlayer {
             }
             shared.set_normalization_enabled(normalization_enabled);
             shared.set_normalization_gain(normalization_gain);
+            shared.vocal_balance.set_target(inner.lock().vocal_target());
             equalizer
                 .lock()
                 .set_output_format(output_sample_rate, output_channels);

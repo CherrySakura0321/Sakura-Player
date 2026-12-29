@@ -199,12 +199,29 @@ pub(super) fn run_decoding_loop(data: &mut DecoderData, shared: &Shared) {
                     }
                 }
 
-                shared.push(AudioChunk {
-                    normalization_gain,
-                    stem_samples: None,
-                    source_sample_count: player_samples.len() as u64,
-                    player_samples,
-                });
+                // 大块 PCM 会占满输出队列，首段分离就绪前按约 5 毫秒交给 DSP
+                let block =
+                    (shared.sample_rate() as usize / 200).max(1) * usize::from(shared.channels());
+                if player_samples.len() > block && shared.vocal_balance.awaiting_segment() {
+                    for samples in player_samples.chunks(block) {
+                        let mut part = shared.take_player_buffer();
+                        part.extend_from_slice(samples);
+                        shared.push(AudioChunk {
+                            normalization_gain,
+                            stem_samples: None,
+                            source_sample_count: part.len() as u64,
+                            player_samples: part,
+                        });
+                    }
+                    shared.recycle_player_buffer(player_samples);
+                } else {
+                    shared.push(AudioChunk {
+                        normalization_gain,
+                        stem_samples: None,
+                        source_sample_count: player_samples.len() as u64,
+                        player_samples,
+                    });
+                }
             }
             Ok(None) | Err(AudioError::Eof) => {
                 // EOF flush：把重采样器内部残留挤出来，否则最后几十毫秒丢

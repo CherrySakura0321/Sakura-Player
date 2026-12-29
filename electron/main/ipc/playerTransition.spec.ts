@@ -280,7 +280,7 @@ describe("交接响应的主进程竞态保护", () => {
     await setImmediate();
     expect(mocks.close).not.toHaveBeenCalled();
     expect(mocks.pushVocalSegment.mock.calls.map(([id, start]) => [id, start])).toEqual([
-      [3, 163840],
+      [3, 4 * 44100 - 1024],
     ]);
     expect(mocks.setBalance).toHaveBeenLastCalledWith(0.7);
     await invoke("vocalBalance:setBalance", 0);
@@ -289,7 +289,7 @@ describe("交接响应的主进程竞态保护", () => {
     expect(mocks.pushVocalSegment).toHaveBeenCalledOnce();
   });
 
-  it("切歌时丢弃上一曲的在途结果，复用模型直到空闲回收", async () => {
+  it("切歌时丢弃上一曲的在途结果，非零偏向下空闲仍保留模型直到复位", async () => {
     const { registerVocalBalanceIpc } = await import("./vocalBalance");
     registerVocalBalanceIpc();
     mocks.vocalEnabled = true;
@@ -306,11 +306,37 @@ describe("交接响应的主进程竞态保护", () => {
       await setImmediate();
       expect(mocks.pushVocalSegment.mock.calls.map(([id]) => id)).toEqual([2]);
       expect(mocks.close).not.toHaveBeenCalled();
-      vi.advanceTimersByTime(20_000);
+      vi.advanceTimersByTime(60_000);
+      expect(mocks.close).not.toHaveBeenCalled();
+      await invoke("vocalBalance:setBalance", 0);
       expect(mocks.close).toHaveBeenCalledOnce();
     } finally {
       vi.useRealTimers();
     }
+  });
+
+  it("跳转提交前并行推理，音源不符时丢弃首片并使用实际位置", async () => {
+    const { registerVocalBalanceIpc } = await import("./vocalBalance");
+    registerVocalBalanceIpc();
+    mocks.vocalEnabled = true;
+    await invoke("vocalBalance:setBalance", 1);
+    await setImmediate();
+    const pending = Promise.withResolvers<void>();
+    mocks.seek.mockReturnValueOnce(pending.promise);
+    const seek = invoke("player:seek", 8000);
+    await setImmediate();
+    expect(mocks.separate).toHaveBeenCalledTimes(2);
+    expect(mocks.pushVocalSegment).toHaveBeenCalledOnce();
+    mocks.vocalPosition = { source: "recovered.wav", generation: 2, position: 4 };
+    pending.resolve();
+    await seek;
+    await setImmediate();
+    expect(mocks.separate).toHaveBeenCalledTimes(3);
+    expect(mocks.pushVocalSegment.mock.calls.map(([id, start]) => [id, start])).toEqual([
+      [1, 0],
+      [2, 163840],
+    ]);
+    await invoke("vocalBalance:setBalance", 0);
   });
 
   it("关闭人声分离时停止推理，迟到的调节和分片不能重新生效", async () => {

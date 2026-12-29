@@ -1,5 +1,49 @@
 use super::*;
 
+/// 备用槽在交接前保留原始帧，首帧直接使用已确认的人声偏向
+#[test]
+fn prepared_vocals_mix_from_the_first_frame() {
+    let shared = Shared::new(44_100, 2);
+    shared.set_preloading(true);
+    shared.defer_preload_processing();
+    shared.push(AudioChunk {
+        normalization_gain: 1.0,
+        stem_samples: None,
+        player_samples: vec![0.75; 2048],
+        source_sample_count: 2048,
+    });
+    shared.mark_eof();
+    assert!(shared.preload_ready());
+    assert!(!shared.output_ready());
+    let worker = Arc::clone(&shared);
+    let (send, receive) = std::sync::mpsc::channel();
+    let thread = std::thread::spawn(move || send.send(worker.pop_decoded()).unwrap());
+    assert!(receive.recv_timeout(Duration::from_millis(20)).is_err());
+    shared.vocal_balance.set_target(1.0);
+    assert!(shared.vocal_balance.awaiting_segment());
+    assert!(shared.vocal_balance.push(
+        crate::decoder::vocal_balance::VocalSegment {
+            start: 0,
+            file_origin: None,
+            vocals: vec![0.25; 8192],
+            reference: vec![0.75; 8192],
+        },
+        0.0,
+        0.0,
+    ));
+    shared.set_preloading(false);
+    let mut chunk = receive
+        .recv_timeout(Duration::from_secs(1))
+        .unwrap()
+        .unwrap();
+    thread.join().unwrap();
+    assert!(!shared.vocal_balance.awaiting_segment());
+    assert!(shared
+        .vocal_balance
+        .mix(&mut chunk, 0, 44_100, 2, &mut 0.0, None));
+    assert!(chunk.player_samples.iter().all(|&s| s == 0.25));
+}
+
 #[test]
 fn parked_standby_output_wakes_on_activation_or_cancellation() {
     for cancel in [false, true] {

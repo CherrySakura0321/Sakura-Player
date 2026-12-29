@@ -62,6 +62,13 @@ pub(crate) struct VocalBalance {
 }
 
 impl VocalBalance {
+    /// 只在启用调节且尚未收到首片时缩短原声排队时间
+    /// @returns 是否正等待人声分片
+    pub(super) fn awaiting_segment(&self) -> bool {
+        f32::from_bits(self.target.load(Ordering::Relaxed)) != 0.0
+            && self.segments.lock().queue.is_empty()
+    }
+
     /// 取得按文件原点校正后的当前解码起点
     /// @param seek_base - 未提供时间戳时使用的定位秒数
     /// @returns 零号输出帧在源文件上的时间
@@ -222,7 +229,12 @@ impl VocalBalance {
                 1.0
             };
             let desired = target * coverage.max(fallback);
-            *balance += (desired - *balance).clamp(-step, step);
+            if offset == 0 && frame == 0 && segment.is_some() {
+                // 首帧已有预读结果，无需从原声淡入
+                *balance = desired;
+            } else {
+                *balance += (desired - *balance).clamp(-step, step);
+            }
             if *balance == 0.0 || segment.is_none() && fallback == 0.0 {
                 state.primary_mix = primary_mix;
                 continue;

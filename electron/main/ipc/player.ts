@@ -723,7 +723,7 @@ export const registerPlayerIpc = (): void => {
         applyDisplay(source.split(/[/\\]/).pop() || source, [], "", undefined, 0);
       }
       const meta = await (async () => {
-        activeVocals()?.beforeLoad(source, options);
+        activeVocals()?.beforeLoad(source, options, (startSec ?? 0) * 1000);
         try {
           const loaded = await inst.load(source, autoPlay, options.preparedId, nativeRange);
           if (seq === loadSeq && options.preparedId && loaded.preparedPosition != null)
@@ -776,6 +776,7 @@ export const registerPlayerIpc = (): void => {
       };
     } catch (error) {
       if (seq !== loadSeq) return fail(ErrorCode.LOAD_SUPERSEDED);
+      activeVocals()?.cancel();
       setCueTrack(null);
       const code = classifyPlaybackError(error);
       // 解码失败的源指向歌曲缓存目录 → 文件已损坏，把这条缓存项作废
@@ -854,7 +855,7 @@ export const registerPlayerIpc = (): void => {
       }
       const enginePositionMs = toEnginePositionMs(positionMs);
       const positionSecs = enginePositionMs / 1000;
-      activeVocals()?.seek();
+      activeVocals()?.seek(enginePositionMs);
       await getPlayer().seek(positionSecs);
       if (seq !== loadSeq) return fail(ErrorCode.LOAD_SUPERSEDED);
       activeVocals()?.update(getPlayer(), undefined, activeCueRange?.endMs);
@@ -871,6 +872,7 @@ export const registerPlayerIpc = (): void => {
         lastfm.onStopped();
       }
       if (seq !== loadSeq) return fail(ErrorCode.LOAD_SUPERSEDED);
+      activeVocals()?.cancel();
       const httpStatus = httpStatusFromError(error);
       if (httpStatus === 401 && streamingServerId) invalidateStreamingSession(streamingServerId);
       return { ...fail(classifyPlaybackError(error), error), httpStatus };

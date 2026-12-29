@@ -40,6 +40,9 @@ impl Task for PrepareNextTask {
             let config = &self.config;
             let shared = Shared::new(config.sample_rate, config.channels);
             shared.set_preloading(true);
+            if self.stems.is_none() && self.inner.lock().vocal_target() != 0.0 {
+                shared.defer_preload_processing();
+            }
             shared.set_normalization_enabled(config.normalization);
             if let Some(stems) = &self.stems {
                 shared.set_stems(Some(crate::decoder::stems::StemWindow::load(
@@ -82,7 +85,7 @@ impl Task for PrepareNextTask {
                     return Ok(None);
                 }
                 anyhow::ensure!(!ready.shared.is_decode_failed(), "预载音频解码失败");
-                if ready.shared.output_ready() {
+                if ready.shared.preload_ready() {
                     return Ok(Some(ready));
                 }
                 std::thread::sleep(Duration::from_millis(2));

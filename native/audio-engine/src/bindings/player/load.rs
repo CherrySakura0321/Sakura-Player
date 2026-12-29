@@ -201,6 +201,7 @@ impl AudioPlayer {
                 tempo.lock().reset();
                 let mut prepared = prepared.unwrap();
                 prepared.seek_start(start)?;
+                shared.vocal_balance.set_target(inner.lock().vocal_target());
                 let (metadata, decode_handle, cancel) = decoder::start_prepared_decode(
                     prepared,
                     Arc::clone(&shared),

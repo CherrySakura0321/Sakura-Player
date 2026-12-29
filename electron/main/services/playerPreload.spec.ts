@@ -12,6 +12,10 @@ const mocks = vi.hoisted(() => ({
   speed: vi.fn(),
   pitch: vi.fn(),
   stems: vi.fn(),
+  keepVocals: false,
+  balance: 0,
+  intro: vi.fn(),
+  setPreparedBalance: vi.fn(),
 }));
 vi.mock("@main/services/engine", () => ({
   onPlayerReset: vi.fn(),
@@ -22,6 +26,7 @@ vi.mock("@main/services/engine", () => ({
     getSpeed: mocks.speed,
     getPitch: mocks.pitch,
     installAutoMixStems: mocks.stems,
+    setPreparedVocalBalance: mocks.setPreparedBalance,
   }),
 }));
 vi.mock("@main/services/songCache", () => ({
@@ -29,8 +34,15 @@ vi.mock("@main/services/songCache", () => ({
   cancelPreload: vi.fn(),
   invalidate: vi.fn(),
 }));
-vi.mock("@main/store", () => ({ store: { get: () => false } }));
-vi.mock("./vocalBalance/playback", () => ({ getVocalTarget: () => 0 }));
+vi.mock("@main/store", () => ({
+  store: {
+    get: (key: string) => key === "system.keepVocalBalanceOnTrackChange" && mocks.keepVocals,
+  },
+}));
+vi.mock("./vocalBalance/playback", () => ({
+  getVocalTarget: () => mocks.balance,
+  prepareVocalIntro: mocks.intro,
+}));
 vi.mock("@main/utils/logger", () => ({ playerLog: { info: vi.fn(), warn: vi.fn() } }));
 vi.mock("./automix/analysisHost", () => ({ analyzeAutoMixTracks: mocks.automix }));
 vi.mock("./automix/enhancement", () => ({ enhanceAutoMixPlan: mocks.enhance }));
@@ -60,6 +72,9 @@ describe("后台曲尾交接通知", () => {
     vi.resetModules();
     vi.clearAllMocks();
     mocks.prepare.mockResolvedValue(true);
+    mocks.keepVocals = false;
+    mocks.balance = 0;
+    mocks.intro.mockResolvedValue(undefined);
     mocks.analyze.mockResolvedValue(25.25);
     mocks.automix.mockResolvedValue(null);
     mocks.enhance.mockReset().mockImplementation(async (plan, _tracks, profiles) => ({
@@ -72,6 +87,23 @@ describe("后台曲尾交接通知", () => {
     mocks.speed.mockReturnValue(1);
     mocks.pitch.mockReturnValue(0);
     mocks.stems.mockResolvedValue(true);
+  });
+
+  it("预载完成即分离首片，提前切歌可复用，复位撤销在途任务", async () => {
+    const service = await import("./playerPreload");
+    mocks.balance = 1;
+    mocks.keepVocals = true;
+    await service.prepareNextTrack("next", "next.wav", 0, "standard");
+    expect(mocks.intro).toHaveBeenCalledOnce();
+    const signal = mocks.intro.mock.calls[0][1] as AbortSignal;
+    expect(service.takeTransitionReady(120_000)).toBeNull();
+    expect(signal.aborted).toBe(false);
+    expect(mocks.intro).toHaveBeenCalledOnce();
+    service.setPreparedVocalBalance(false);
+    expect(signal.aborted).toBe(true);
+    mocks.keepVocals = false;
+    await service.prepareNextTrack("other", "other.wav", 0, "standard");
+    expect(mocks.intro).toHaveBeenCalledOnce();
   });
 
   it.each([

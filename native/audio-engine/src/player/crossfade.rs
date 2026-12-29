@@ -149,7 +149,7 @@ impl InnerPlayer {
         {
             return Ok(None);
         }
-        ensure!(ready.shared.output_ready(), "下一曲尚未准备好音频样本");
+        ensure!(ready.shared.preload_ready(), "下一曲尚未准备好音频样本");
         let next_end = next_end_seconds
             .unwrap_or(ready.metadata.duration_secs)
             .min(ready.metadata.duration_secs);
