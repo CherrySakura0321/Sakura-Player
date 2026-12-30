@@ -18,7 +18,7 @@ hero:
 
 features:
   - icon: 📅
-    title: Year in Music (dev branch)
+    title: Year in Music
     details: Pick a year in Stats, revisit each season’s most played song, and save a playlist from your local library.
     link: /en/annual-report
     linkText: Read the recap guide

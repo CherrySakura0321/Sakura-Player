@@ -19,7 +19,7 @@ hero:
 
 features:
   - icon: 📅
-    title: 年度听歌报告（开发版）
+    title: 年度听歌报告
     details: 在统计页选择年份，看看每个季节最常听的歌，把曲库里的歌存成年度歌单。
     link: /annual-report
     linkText: 查看报告用法

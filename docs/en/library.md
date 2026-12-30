@@ -46,7 +46,7 @@ Online playlist, album, and artist collections, plus NetEase daily recommendatio
 
 Stats uses local records. The listening heatmap covers the last 90 days, and each top list contains 10 entries. It does not automatically import a third-party account's complete history and is separate from [Last.fm or NetEase scrobbling](/en/integrations).
 
-On the `dev` branch, open [Year in Music](/en/annual-report) at the top of **Stats** to browse annual charts, see monthly and seasonal favorites, and save a playlist of tracks still in your local library.
+Open [Year in Music](/en/annual-report) at the top of **Stats** to browse annual charts, see monthly and seasonal favorites, and save a playlist of tracks still in your local library.
 
 ## Backup scope
 

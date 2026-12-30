@@ -30,7 +30,7 @@
 
 ## Where to start
 
-This README covers the `dev` branch. Check the [release notes](https://github.com/CherrySakura0321/Sakura-Player/releases) for the features and packages in each build.
+Check the [release notes](https://github.com/CherrySakura0321/Sakura-Player/releases) for the features and packages in each build.
 
 - **Stats → [Year in Music](https://sakura-player.pyabunny.com/en/annual-report.html)** opens a full-screen recap. Choose a year, see your seasonal favorites, and save a playlist of songs still in your library.
 - **Settings → Player → [Vocal Separation](https://sakura-player.pyabunny.com/en/playback.html#vocal-separation)** lets you download the components and choose whether to keep the mix across tracks. During playback, open **More → Vocal Separation** to adjust vocals and backing.

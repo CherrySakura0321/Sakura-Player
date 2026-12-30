@@ -1,6 +1,6 @@
 # Year in Music
 
-Open **Stats** in the sidebar and select **Year in Music** at the top. This guide covers the `dev` branch. If **Stats** is hidden, go to **Settings → Appearance** and click **Configure** next to **Customize Sidebar**. Click the eye icon beside **Stats**, then **Confirm**.
+Open **Stats** in the sidebar and select **Year in Music** at the top. If **Stats** is hidden, go to **Settings → Appearance** and click **Configure** next to **Customize Sidebar**. Click the eye icon beside **Stats**, then **Confirm**.
 
 ## Choose a year and turn the pages
 

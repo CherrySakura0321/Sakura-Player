@@ -5,7 +5,7 @@ This page covers the basics of Sakura Player. See [Download](/en/download) for i
 | Task                                                     | Guide                                              |
 | -------------------------------------------------------- | -------------------------------------------------- |
 | Scan folders, manage likes/playlists, inspect statistics | [Library and Statistics](/en/library)              |
-| Browse a year of listening and save a playlist           | [Year in Music](/en/annual-report) (dev branch)    |
+| Browse a year of listening and save a playlist           | [Year in Music](/en/annual-report)                 |
 | Adjust vocals or backing and keep the mix across tracks  | [Vocal Separation](/en/playback#vocal-separation)  |
 | Follow word highlights at the top of the screen          | [Dynamic Island lyrics](/en/lyrics#dynamic-island) |
 | Find song highlights and jump to them                    | [Song highlights](/en/playback#song-highlights)    |

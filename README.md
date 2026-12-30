@@ -29,7 +29,7 @@
 
 ## 常用入口
 
-这里介绍的是 `dev` 分支。各版本包含的功能和安装包见[发行说明](https://github.com/CherrySakura0321/Sakura-Player/releases)。
+各版本包含的功能和安装包见[发行说明](https://github.com/CherrySakura0321/Sakura-Player/releases)。
 
 - **统计 → [年度听歌报告](https://sakura-player.pyabunny.com/annual-report.html)**。选择年份，全屏回看每季最常听的歌，还能把曲库里的歌曲保存为年度歌单。
 - **设置 → 播放设置 → [人声分离](https://sakura-player.pyabunny.com/playback.html#vocal-separation)**。下载组件，选择切歌时是否保留效果。播放时点击 **更多 → 人声分离** 调节人声和伴奏。
