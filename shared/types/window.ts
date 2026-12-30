@@ -54,6 +54,8 @@ export interface WindowApi {
   onMaximizeChange: (callback: (maximized: boolean) => void) => () => void;
   /** 切换全屏 */
   toggleFullscreen: () => void;
+  /** 指定主窗口的目标全屏状态 */
+  setFullscreen: (full: boolean) => void;
   /** 查询主窗口是否全屏 */
   isFullscreen: () => Promise<boolean>;
   /** 订阅主窗口全屏状态变化 */

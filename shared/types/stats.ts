@@ -5,6 +5,7 @@
  */
 
 import type { Artist, Track } from "./player";
+import type { PlaylistSummary } from "./playlist";
 
 /** 一次播放的统计事件,写入 play_history */
 export interface PlayEventInput {
@@ -111,8 +112,51 @@ export interface AlbumListeningStats {
   firstPlayedAt: number | null;
 }
 
+/** 同一首歌的多项记录共用一张封面 */
+export interface AnnualFavorite {
+  track: Track;
+  loop?: { day: number; plays: number };
+  months?: number;
+  reunion?: { from: number; to: number };
+}
+
+/** 按播放开始时间归入当地自然年，只返回各章节需要的快照 */
+export interface AnnualReport {
+  year: number;
+  through: number;
+  listenedMs: number;
+  playCount: number;
+  trackCount: number;
+  dayCount: number;
+  monthly: number[];
+  monthlySongs: (TopTrack | null)[];
+  seasons: (TopTrack | null)[];
+  hourly: number[];
+  night: TopTrack | null;
+  daily: DailyPlayStats[];
+  streak: number;
+  longest: { day: number; listenedMs: number; song: TopTrack | null } | null;
+  favorites: AnnualFavorite[];
+  discoveries: { songs: number; artists: number; song: TopTrack | null; artist: TopArtist | null };
+  previous: {
+    through: number;
+    listenedMs: number;
+    trackCount: number;
+    artist: string | null;
+  } | null;
+  rankings: { song: TopTrack[]; artist: TopArtist[]; album: TopAlbum[] };
+  song: TopTrack | null;
+  artist: TopArtist | null;
+  album: TopAlbum | null;
+  first: { startedAt: number; track: Track | null } | null;
+  localCount: number;
+}
+
 /** preload 暴露的统计 API */
 export interface StatsApi {
+  getReportYears: () => Promise<number[]>;
+  getAnnualReport: (year: number) => Promise<AnnualReport>;
+  saveAnnualPlaylist: (year: number, through: number, title: string) => Promise<PlaylistSummary>;
   /** 读取专辑内曲目的累计收听次数与首次收听时间 */
   getAlbumListeningStats: (tracks: AlbumListeningTrack[]) => Promise<AlbumListeningStats>;
   /** 记录一次播放 */

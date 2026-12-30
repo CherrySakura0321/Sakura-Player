@@ -103,8 +103,9 @@ export const getTracksByPaths = (paths: string[]): Track[] => {
  * 按曲库设置过滤隐藏目录、短音频及 CUE 容器
  * 容器整轨（如整张原盘 flac）已被虚拟分轨取代，不应在曲库中重复出现
  * @param col - 外层曲目的 path 列（json_each 也有 path 列，带别名时须显式限定）
+ * @returns 当前曲库可见性条件
  */
-const libraryTrackFilter = (col = "path"): string => {
+export const libraryTrackFilter = (col = "path"): string => {
   const { minDurationMs, hiddenFolders } = store.get("library");
   const filters = [
     `${col} NOT IN (SELECT cue_audio_path FROM tracks WHERE cue_audio_path IS NOT NULL)`,

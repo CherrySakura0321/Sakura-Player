@@ -249,14 +249,33 @@ const loadColorFromRemote = async (url: string, token: number): Promise<void> =>
 
 /**
  * 从图片 URL 提取主色
+ * @param url - 图片地址
+ * @param signal - 图片不再使用时取消加载
  * @returns 主色 HEX 或 null（图片加载失败 / 单调 / 低彩度）
  */
-export const extractColorFromImageUrl = (url: string): Promise<string | null> => {
+export const extractColorFromImageUrl = (
+  url: string,
+  signal?: AbortSignal,
+): Promise<string | null> => {
+  if (signal?.aborted) return Promise.resolve(null);
   return new Promise((resolve) => {
     const img = new Image();
     img.crossOrigin = "anonymous";
-    img.onload = () => resolve(extractColorFromImageElement(img));
-    img.onerror = () => resolve(null);
+    /** 停止未完成的下载和取色 */
+    const cancel = () => {
+      img.onload = img.onerror = null;
+      img.removeAttribute("src");
+      resolve(null);
+    };
+    signal?.addEventListener("abort", cancel, { once: true });
+    img.onload = () => {
+      signal?.removeEventListener("abort", cancel);
+      resolve(extractColorFromImageElement(img));
+    };
+    img.onerror = () => {
+      signal?.removeEventListener("abort", cancel);
+      resolve(null);
+    };
     img.src = url;
   });
 };

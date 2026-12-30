@@ -1,4 +1,6 @@
-import { ipcMain } from "electron";
+import { ipcMain, type IpcMainInvokeEvent } from "electron";
+import { getMainWindow } from "@main/window";
+import { getAnnualReport, getReportYears, saveAnnualPlaylist } from "@main/database/annualReport";
 import {
   insertPlayEvent,
   insertFavoriteEvent,
@@ -14,8 +16,31 @@ import {
 import { getLibraryStats } from "@main/database";
 import type { PlayEventInput, FavoriteEventInput, AlbumListeningTrack } from "@shared/types/stats";
 
-/** 播放统计 IPC */
+/**
+ * 限制年度历史查询和歌单写入的来源
+ * @param event - 发起报告操作的窗口事件
+ */
+const requireReportWindow = (event: IpcMainInvokeEvent): void => {
+  if (event.sender !== getMainWindow()?.webContents) throw new Error("窗口来源无效");
+};
+
+/** 注册播放统计和年度报告处理器 */
 export const registerStatsIpc = (): void => {
+  ipcMain.handle("stats:getReportYears", (event) => {
+    requireReportWindow(event);
+    return getReportYears();
+  });
+  ipcMain.handle("stats:getAnnualReport", (event, year: number) => {
+    requireReportWindow(event);
+    return getAnnualReport(year);
+  });
+  ipcMain.handle(
+    "stats:saveAnnualPlaylist",
+    (event, year: number, through: number, title: string) => {
+      requireReportWindow(event);
+      return saveAnnualPlaylist(year, through, title);
+    },
+  );
   ipcMain.handle("stats:getAlbumListeningStats", (_event, tracks: AlbumListeningTrack[]) =>
     getAlbumListeningStats(tracks),
   );

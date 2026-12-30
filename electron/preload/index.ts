@@ -475,6 +475,11 @@ const api = {
     onMaximizeChange: (callback: (maximized: boolean) => void) =>
       subscribe<boolean>("window:maximizeChange", callback),
     toggleFullscreen: () => ipcRenderer.send("window:toggleFullscreen"),
+    /**
+     * 指定窗口的全屏状态，避免异步切换时重复翻转
+     * @param full - 是否进入全屏
+     */
+    setFullscreen: (full: boolean) => ipcRenderer.send("window:setFullscreen", full),
     isFullscreen: () => ipcRenderer.invoke("window:isFullscreen"),
     onFullscreenChange: (callback: (fullscreen: boolean) => void) =>
       subscribe<boolean>("window:fullscreenChange", callback),
@@ -1031,6 +1036,23 @@ const api = {
     onEvent: (callback: (event: UpdateEvent) => void) => subscribe("update:event", callback),
   },
   stats: {
+    /** 读取有听歌记录的自然年 */
+    getReportYears: () => ipcRenderer.invoke("stats:getReportYears"),
+    /**
+     * 读取指定自然年的听歌报告
+     * @param year - 报告年份
+     * @returns 年度汇总和章节数据
+     */
+    getAnnualReport: (year: number) => ipcRenderer.invoke("stats:getAnnualReport", year),
+    /**
+     * 保存报告中的本地歌曲
+     * @param year - 报告年份
+     * @param through - 报告截止毫秒
+     * @param title - 歌单名称
+     * @returns 新歌单摘要
+     */
+    saveAnnualPlaylist: (year: number, through: number, title: string) =>
+      ipcRenderer.invoke("stats:saveAnnualPlaylist", year, through, title),
     /**
      * 读取专辑听歌手记
      * @param tracks - 专辑内曲目的轻量身份

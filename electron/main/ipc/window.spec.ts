@@ -5,6 +5,7 @@ const mocks = vi.hoisted(() => ({
   on: vi.fn(),
   sender: {},
   showReady: vi.fn(),
+  setFullScreen: vi.fn(),
   showError: vi.fn(),
   quit: vi.fn(),
   logError: vi.fn(),
@@ -24,7 +25,7 @@ vi.mock("@main/utils/config", () => ({ isWin: false }));
 vi.mock("@main/utils/logger", () => ({ coreLog: { error: mocks.logError } }));
 vi.mock("@main/utils/powerBlocker", () => ({ setPlayerExpanded: vi.fn() }));
 vi.mock("@main/window", () => ({
-  getMainWindow: () => ({ webContents: mocks.sender }),
+  getMainWindow: () => ({ webContents: mocks.sender, setFullScreen: mocks.setFullScreen }),
   showReadyMainWindow: mocks.showReady,
   getDynamicIslandWindow: () => ({ webContents: mocks.islandSender }),
   isDynamicIslandWindowOpen: () => mocks.islandOpen,
@@ -41,6 +42,14 @@ describe("启动窗口 IPC 职责", () => {
     vi.clearAllMocks();
     mocks.islandOpen = true;
     registerWindowIpc(complete);
+  });
+
+  it("只接受主窗口指定的全屏目标，连续退出不会反向进入", () => {
+    const set = mocks.on.mock.calls.find(([name]) => name === "window:setFullscreen")![1];
+    set({ sender: mocks.islandSender }, true);
+    set({ sender: mocks.sender }, "false");
+    for (const full of [true, false, false]) set({ sender: mocks.sender }, full);
+    expect(mocks.setFullScreen.mock.calls).toEqual([[true], [false], [false]]);
   });
 
   it("就绪请求等待显示窗口，不启动后台任务或弹出错误", async () => {

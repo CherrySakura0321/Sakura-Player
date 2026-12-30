@@ -170,6 +170,11 @@ export const registerWindowIpc = (onStartupComplete: () => void): void => {
   ipcMain.on("window:toggleMaximize", () => toggleMaximizeMainWindow());
   ipcMain.handle("window:isMaximized", () => isMainWindowMaximized());
   ipcMain.on("window:toggleFullscreen", () => toggleFullscreenMainWindow());
+  ipcMain.on("window:setFullscreen", (event, full: boolean) => {
+    const win = getMainWindow();
+    if (win && event.sender === win.webContents && typeof full === "boolean")
+      win.setFullScreen(full);
+  });
   ipcMain.handle("window:isFullscreen", () => isMainWindowFullscreen());
   ipcMain.on("window:hide", () => hideMainWindow());
   ipcMain.on("window:quit", () => app.quit());

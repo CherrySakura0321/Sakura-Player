@@ -10,6 +10,7 @@ import type {
   TopTrack,
 } from "@shared/types/stats";
 import { useFloatingPlayerBar } from "@/composables/useFloatingPlayerBar";
+import StatsAnnualReport from "@/components/stats/StatsAnnualReport.vue";
 
 const { isFloatingBar } = useFloatingPlayerBar();
 
@@ -49,6 +50,7 @@ onMounted(async () => {
       class="mx-auto flex max-w-[1400px] flex-col gap-5 px-5 pt-2"
       :class="isFloatingBar ? 'pb-28' : 'pb-10'"
     >
+      <StatsAnnualReport />
       <!-- 曲库概览 -->
       <StatsOverview :stats="libraryStats" />
       <!-- 聆听足迹、播放时段与音质构成 -->

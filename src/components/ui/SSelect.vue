@@ -14,6 +14,8 @@ export interface SSelectProps {
   options?: SSelectOption[];
   disabled?: boolean;
   placeholder?: string;
+  /** 让菜单继承局部配色的弹层容器 */
+  portalTarget?: string;
   /** 全圆角胶囊形 */
   round?: boolean;
 }
@@ -62,7 +64,7 @@ const handleChange = (val: string) => {
       </SelectIcon>
     </SelectTrigger>
 
-    <SelectPortal>
+    <SelectPortal :to="portalTarget">
       <SelectContent
         data-theme-popup
         position="popper"
