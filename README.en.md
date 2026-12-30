@@ -135,7 +135,8 @@ pnpm dev
 
 ```bash
 pnpm build
-pnpm build:win
+pnpm build:win        # Windows installer and portable ZIP in dist
+pnpm build:win:setup  # Windows installer and update files only in dist/setup
 pnpm build:mac
 pnpm build:linux
 ```

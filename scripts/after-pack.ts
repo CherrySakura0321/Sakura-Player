@@ -1,6 +1,6 @@
 import { type AfterPackContext, Arch } from "electron-builder";
 import { join } from "path";
-import { rm } from "node:fs/promises";
+import { open, rm } from "node:fs/promises";
 
 let hasWarnedCleanupOnce = false;
 const printCleanupWarningOnce = () => {
@@ -21,6 +21,10 @@ const tryRm = async (path: string, options?: object): Promise<void> => {
   }
 };
 
+/**
+ * 在生成安装包和便携包之前检查解包目录并裁剪其他平台的依赖
+ * @param context - 当前平台、架构和解包目录
+ */
 const afterPack = async (context: AfterPackContext): Promise<void> => {
   const resourceDir = join(
     context.appOutDir,
@@ -29,6 +33,39 @@ const afterPack = async (context: AfterPackContext): Promise<void> => {
       : "resources",
   );
 
+  if (context.electronPlatformName === "win32") {
+    // 打包器的 --arm64 等参数不会传给已先行完成的 Cargo 构建
+    const machine = context.arch === Arch.arm64 ? 0xaa64 : context.arch === Arch.x64 ? 0x8664 : 0;
+    if (!machine) throw new Error(`不支持的 Windows 架构：${Arch[context.arch]}`);
+    for (const name of [
+      "audio-engine.node",
+      "audio-capture.node",
+      "media-ctrl.node",
+      "taskbar-lyric.node",
+      "taskbar-thumbnail.node",
+      "opencc.node",
+      "lyric-alignment.exe",
+      "vocal-worker.exe",
+    ]) {
+      const file = await open(join(resourceDir, "native", name), "r");
+      try {
+        const dos = Buffer.alloc(64);
+        const pe = Buffer.alloc(6);
+        await file.read(dos, 0, dos.length, 0);
+        await file.read(pe, 0, pe.length, dos.readUInt32LE(60));
+        if (
+          dos.toString("ascii", 0, 2) !== "MZ" ||
+          pe.readUInt32LE(0) !== 0x4550 ||
+          pe.readUInt16LE(4) !== machine
+        )
+          throw new Error(
+            `${name} 不是有效的 Windows ${Arch[context.arch]} 文件，请在目标架构上重新构建`,
+          );
+      } finally {
+        await file.close();
+      }
+    }
+  }
   await Promise.all([
     trimBetterSqlite3(resourceDir, context),
     trimFontListLibs(resourceDir, context),

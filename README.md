@@ -139,7 +139,8 @@ pnpm dev
 ```bash
 pnpm build         # 完整构建：清理 → 原生模块 → 类型检查 → electron-vite
 
-pnpm build:win     # 打包 Windows
+pnpm build:win        # Windows 安装包和便携 ZIP，输出到 dist
+pnpm build:win:setup  # 仅生成 Windows 安装包和更新文件，输出到 dist/setup
 pnpm build:mac     # 打包 macOS
 pnpm build:linux   # 打包 Linux（AppImage / deb / rpm / tar.gz / pacman）
 ```

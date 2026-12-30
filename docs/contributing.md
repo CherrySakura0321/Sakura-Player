@@ -44,10 +44,16 @@ pnpm dev -- [参数]...
 
 ```bash
 pnpm build         # 完整构建：清理 → 原生模块 → 类型检查 → electron-vite
-pnpm build:win     # 打包 Windows
+pnpm build:win        # Windows 安装包和便携 ZIP
+pnpm build:win:setup  # 仅打包 Windows 安装包和更新文件
 pnpm build:mac     # 打包 macOS
 pnpm build:linux   # 打包 Linux
 ```
+
+Windows 完整构建会清空 `dist`。只需要安装包时，`pnpm build:win:setup` 只清理并写入
+`dist/setup`，保留上次完整构建的文件。两条命令都运行原生构建和类型检查，复用 Cargo 缓存。
+打包前请取消 `SKIP_NATIVE_BUILD`。请用 `pnpm build:win` 生成便携版，直接调用
+`electron-builder` 会绕过写入 `.portable` 和 `SakuraPlayerData/` 的自定义 ZIP 目标。
 
 高级命令
 

@@ -41,7 +41,6 @@ const config: Configuration = {
   directories: { buildResources: "public" },
   fileAssociations,
   afterPack: "./scripts/after-pack.ts",
-  afterAllArtifactBuild: "./scripts/after-all-artifact-build.ts",
   compression: "maximum",
   generateUpdatesFilesForAllChannels: true,
   files: [
@@ -131,6 +130,7 @@ const config: Configuration = {
     },
   ],
   win: {
+    compression: "normal",
     executableName: "Sakura-Player",
     icon: "public/icons/logo.ico",
     artifactName: "${name}-${version}-${arch}-portable.${ext}",

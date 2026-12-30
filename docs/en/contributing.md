@@ -37,7 +37,8 @@ Set `SKIP_NATIVE_BUILD=true` to skip Rust compilation during renderer-only devel
 
 ```bash
 pnpm build
-pnpm build:win
+pnpm build:win        # Windows installer and portable ZIP
+pnpm build:win:setup  # Windows installer and update files only
 pnpm build:mac
 pnpm build:linux
 
@@ -49,6 +50,12 @@ pnpm build:linux tar.gz
 # Build unpacked output for local testing
 pnpm build:unpack
 ```
+
+A full Windows build clears `dist`. The installer-only command clears and writes to
+`dist/setup`, leaving the last full build intact. Both run native builds and type checks
+and reuse Cargo's build cache. Unset `SKIP_NATIVE_BUILD` before packaging.
+Use `pnpm build:win` for the portable ZIP. Running `electron-builder` directly bypasses
+the custom ZIP target that adds `.portable` and `SakuraPlayerData/`.
 
 See [electron-builder targets](https://www.electron.build/docs/targets) for all package targets.
 
