@@ -1,241 +1,82 @@
-# tag（v*）触发
-# 各架构原生 runner 构建 → 合并清单 → 创建 GitHub 草稿 Release
 name: Release
-
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       tag:
-        description: "已存在的版本标签（例如 v1.2.0-beta.1）"
+        description: 发行标签
         required: true
         type: string
 
 permissions:
-  contents: read
+  actions: read
+  contents: write
 
-env:
-  NODE_VERSION: 24.x
-  RELEASE_TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
-
-# 同一个 tag 的发布串行执行，避免并发上传资源产生竞态
 concurrency:
-  group: release-${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.ref_name }}
+  group: release-v1.2.2
   cancel-in-progress: false
 
 jobs:
-  metadata:
-    name: Verify release metadata
-    runs-on: ubuntu-latest
-    outputs:
-      version: ${{ steps.verify.outputs.version }}
-      channel: ${{ steps.verify.outputs.channel }}
-      commit: ${{ steps.verify.outputs.commit }}
-    steps:
-      - name: Checkout release tag
-        uses: actions/checkout@v5
-        with:
-          ref: refs/tags/${{ env.RELEASE_TAG }}
-          persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      # Beta 由 beta.yml 从 Nightly 晋升打 tag，版本号以 tag 为准；正式版仍要求与 package.json 一致
-      - name: Verify tag and version
-        id: verify
-        shell: bash
-        run: |
-          VERSION="${RELEASE_TAG#v}"
-          case "$VERSION" in
-            *-beta.*)
-              ;;
-            *-*)
-              echo "不支持的预发布版本格式: $VERSION"
-              exit 1
-              ;;
-            *)
-              if [ "$(node -p "require('./package.json').version")" != "$VERSION" ]; then
-                echo "标签 $RELEASE_TAG 与 package.json 版本不一致"
-                exit 1
-              fi
-              ;;
-          esac
-          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          echo "channel=$([[ "$VERSION" == *-beta.* ]] && echo beta || echo latest)" >> "$GITHUB_OUTPUT"
-          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-
-  # 各平台/架构在对应的原生 runner 上独立构建
-  build:
-    name: Build on ${{ matrix.name }}
-    needs: metadata
-    env:
-      UPDATE_CHANNEL: ${{ needs.metadata.outputs.channel }}
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: Windows x64
-            runner: windows-latest
-            target: windows-x64
-          - name: Windows arm64
-            runner: windows-11-arm
-            target: windows-arm64
-          - name: macOS x64
-            runner: macos-15-intel
-            target: macos-x64
-          - name: macOS arm64
-            runner: macos-latest
-            target: macos-arm64
-          - name: Linux x64
-            runner: ubuntu-24.04
-            target: linux-x64
-          - name: Linux arm64
-            runner: ubuntu-24.04-arm
-            target: linux-arm64
-    steps:
-      - name: Check out git repository
-        uses: actions/checkout@v5
-        with:
-          ref: ${{ needs.metadata.outputs.commit }}
-          persist-credentials: false
-
-      - name: Setup pnpm
-        uses: pnpm/action-setup@v6
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-
-      - name: Setup Rust toolchain
-        uses: dtolnay/rust-toolchain@stable
-
-      - name: Rust Cache
-        uses: Swatinem/rust-cache@v2
-        with:
-          # 避免 Linux x64 复用其他 Ubuntu 版本编译的原生依赖
-          key: ${{ matrix.target == 'linux-x64' && matrix.runner || '' }}
-          workspaces: ". -> target"
-
-      # Beta 晋升 tag 的 package.json 版本可能落后，构建版本号以 tag 为准写入
-      - name: Sync package version
-        shell: bash
-        env:
-          APP_VERSION: ${{ needs.metadata.outputs.version }}
-        run: npm pkg set version="$APP_VERSION"
-
-      # Linux: 安装系统构建/打包依赖
-      - name: 安装系统依赖 (Linux)
-        if: runner.os == 'Linux'
-        run: |
-          sudo apt-get update
-          sudo apt-get install --no-install-recommends -y \
-            libasound2-dev libdbus-1-dev libpipewire-0.3-dev libpulse-dev pkg-config clang \
-            rpm libarchive-tools
-
-      # 清理旧构建产物
-      - name: Clean workspace
-        shell: bash
-        run: rm -rf dist out
-
-      # CI 不需要国内镜像
-      - name: 移除 .npmrc
-        shell: bash
-        run: rm -f .npmrc
-
-      # 安装项目依赖
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      # 仅构建本机架构
-      - name: Build ${{ matrix.name }}
-        shell: bash
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
-        run: |
-          case "${{ matrix.target }}" in
-            windows-x64)
-              pnpm build:win --x64 --publish never
-              ;;
-            windows-arm64)
-              pnpm build:win --arm64 --publish never
-              ;;
-            macos-x64)
-              pnpm build:mac --x64 --publish never
-              ;;
-            macos-arm64)
-              pnpm build:mac --arm64 --publish never
-              ;;
-            linux-x64)
-              pnpm build:linux --x64 --publish never
-              ;;
-            linux-arm64)
-              pnpm build:linux --arm64 --publish never
-              ;;
-            *)
-              echo "Unsupported target: ${{ matrix.target }}"
-              exit 1
-              ;;
-          esac
-
-      - name: Upload Artifact
-        uses: actions/upload-artifact@v7
-        with:
-          name: Sakura-Player-${{ matrix.name }}
-          path: dist/*.*
-          if-no-files-found: error
-
-  # 合并多架构更新清单并创建 GitHub 草稿 Release
   release:
-    name: Create GitHub Release
-    needs: [metadata, build]
+    name: Prepare Windows and Linux draft
+    if: github.repository == 'CherrySakura0321/Sakura-Player' && inputs.tag == 'v1.2.2'
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
+    timeout-minutes: 15
     env:
-      APP_VERSION: ${{ needs.metadata.outputs.version }}
-      BUILD_COMMIT: ${{ needs.metadata.outputs.commit }}
+      APP_VERSION: 1.2.2
+      RELEASE_TAG: v1.2.2
+      BUILD_COMMIT: 5869c6df64964dbf409b28f44f8d00946faf757c
     steps:
-      - name: Checkout code
-        uses: actions/checkout@v5
+      - uses: actions/checkout@v5
         with:
-          ref: ${{ needs.metadata.outputs.commit }}
+          ref: refs/tags/v1.2.2
           persist-credentials: false
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v6
+      - uses: actions/setup-node@v6
         with:
-          node-version: ${{ env.NODE_VERSION }}
-
-      - name: Download all artifacts
-        uses: actions/download-artifact@v8
-        with:
-          path: artifacts
-
-      # 整理待发布资源
-      - name: Prepare release assets
-        shell: bash
+          node-version: 24.x
+      - name: 核实正式标签并运行原版发布测试
         run: |
-          npm install --no-save --prefix "$RUNNER_TEMP/jsyaml" js-yaml@4.1.1
-          NODE_PATH="$RUNNER_TEMP/jsyaml/node_modules" \
-            node --test .github/scripts/*.test.cjs
-          NODE_PATH="$RUNNER_TEMP/jsyaml/node_modules" \
-            node .github/scripts/prepare-release-assets.cjs artifacts release-assets "$APP_VERSION"
-          echo "待发布资源："
-          ls -1 release-assets
-
-      # 所有版本先创建草稿，由维护者审查后手动发布。
-      - name: Create GitHub Release
+          test "$(git rev-parse HEAD)" = "$BUILD_COMMIT"
+          node .github/scripts/release-metadata.cjs
+          npm install --ignore-scripts --no-save --prefix "$RUNNER_TEMP/check" js-yaml@4.1.1 yazl@3.3.1 yauzl@3.4.0 electron-builder@26.18.0
+          ln -s "$RUNNER_TEMP/check/node_modules" node_modules
+          node --test .github/scripts/*.test.cjs
+      - name: 只下载和校验原正式构建的四份产物
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
+          GH_TOKEN: ${{ github.token }}
         run: |
-          NODE_PATH="$RUNNER_TEMP/jsyaml/node_modules" \
-            node .github/scripts/create-release.cjs
+          run="repos/$GITHUB_REPOSITORY/actions/runs/52722503223"
+          gh api "$run" | jq -e --arg sha "$BUILD_COMMIT" '.head_sha==$sha and .head_branch=="v1.2.2" and .event=="push" and .path==".github/workflows/release.yml" and .status=="completed"'
+          gh api "$run/artifacts" > "$RUNNER_TEMP/list.json"
+          while read -r id hash; do
+            jq -e --argjson id "$id" --arg digest "sha256:$hash" --arg sha "$BUILD_COMMIT" '.artifacts[] | select(.id==$id) | .expired==false and .digest==$digest and .workflow_run.head_sha==$sha' "$RUNNER_TEMP/list.json"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$id.zip"
+            echo "$hash  $id.zip" | sha256sum -c -
+            unzip -q "$id.zip" -d "artifacts/$id"
+          done <<'IDS'
+          18230316594 cbcf5e657e81dae3eedfac085046743c8193cf13173cc85abbeb2caac58814f7
+          18229991889 d67f3d1ec5079095b7fe146973cdb75f9d897582702f01a7c453c4c6780c7290
+          18229273283 346c01f1705313549b5b318222264522446147536810dd0a711155bdd71803fa
+          18228559382 68c57649e00e71a5e9ae97bf00c5715c8337dd2b5acde2499c54b55cfbca1612
+          IDS
+      - name: 沿用分平台发布脚本，校验安装包与更新清单
+        run: |
+          script=.github/scripts/prepare-release-assets.cjs
+          sed -i 's/"", "-mac", "-linux"/"", "-linux"/; /^  "-mac": { arches:/d' "$script"
+          echo "7359481caa74eab872f0473a3f511491eafdaab30efee4182b5001e05fbea6e1  $script" | sha256sum -c -
+          notes=.github/release-notes/v1.2.2.md
+          sed -i '1a\
+          \n> **平台说明** 本版提供 Windows 和 Linux 的 x64、ARM64 安装包。GitHub 两次未能分配 macOS 构建机，Mac 用户请暂用 [v1.2.1](https://github.com/CherrySakura0321/Sakura-Player/releases/tag/v1.2.1)。\n>\n> **Downloads** Windows and Linux packages are available for x64 and ARM64. GitHub could not assign macOS runners. On Mac, please stay on [v1.2.1](https://github.com/CherrySakura0321/Sakura-Player/releases/tag/v1.2.1).' "$notes"
+          grep -q '2026 年度总结' "$notes"
+          node "$script" artifacts release-assets "$APP_VERSION" "$notes"
+      - name: 创建正式版草稿并逐项校验上传结果
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          node .github/scripts/create-release.cjs
+          gh api "repos/$GITHUB_REPOSITORY/releases?per_page=30" | jq -e '.[] | select(.tag_name=="v1.2.2" and .draft and (.prerelease|not))' > "$RUNNER_TEMP/draft.json"
+          cd release-assets
+          test "$(ls -1 | wc -l)" = "$(jq '.assets | length' "$RUNNER_TEMP/draft.json")"
+          for file in *; do
+            hash=$(sha256sum "$file" | cut -d' ' -f1)
+            jq -er --arg file "$file" --arg digest "sha256:$hash" --argjson size "$(stat -c%s "$file")" '.assets[] | select(.name==$file and .digest==$digest and .size==$size and .state=="uploaded") | .name' "$RUNNER_TEMP/draft.json"
+          done
