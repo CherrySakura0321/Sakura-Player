@@ -39,6 +39,7 @@ const contentPrepared = ref(false);
 const playerVisible = ref(false);
 const visualizerMounted = ref(false);
 let visualizerIdle = 0;
+let contentFrame = 0;
 const documentVisibility = useDocumentVisibility();
 const themeMaterial = inject(materialKey);
 const visibility = computed(
@@ -74,21 +75,14 @@ watch(selectedLayout, (value) => switchPlayerLayout(() => (layout.value = value)
   flush: "sync",
 });
 
-/** 歌词首帧就绪后在空闲时段创建可视化，避免布局测量与 WebGL 初始化争抢一帧 */
+/** 普通展开在歌词首帧就绪后空闲时启动 WebGL */
 const scheduleVisualizers = (): void => {
-  if (
-    visualizerIdle ||
-    visualizerMounted.value ||
-    playerTransitionActive.value ||
-    !isPlayerExpanded.value ||
-    !visibility.value
-  ) {
+  if (visualizerIdle || visualizerMounted.value || !isPlayerExpanded.value || !visibility.value)
     return;
-  }
   visualizerIdle = requestIdleCallback(
     () => {
       visualizerIdle = 0;
-      if (isPlayerExpanded.value && !playerTransitionActive.value && visibility.value) {
+      if (isPlayerExpanded.value && visibility.value) {
         visualizerMounted.value = true;
       }
     },
@@ -117,36 +111,50 @@ const preparePlayerContent = (): void => {
   });
 };
 
-/** 展开前仅显示静态背景与封面 */
+/** 共享封面开始移动后先启动流动背景，再挂载歌词，错开 WebGL 初始化与逐字排版 */
 const onBeforeEnter = (): void => {
   playerVisible.value = true;
   contentPrepared.value = false;
+  if (!playerTransitionActive.value) return;
+  contentFrame = requestAnimationFrame(() => {
+    const cover = document
+      .getAnimations()
+      .find(
+        (animation) =>
+          animation instanceof CSSAnimation && animation.animationName === "player-cover-radius",
+      );
+    /** 使用快照动画自身的时间轴，取消或跳过时直接准备内容 */
+    const prepareDuringTransition = (): void => {
+      if (!isPlayerExpanded.value) return;
+      const progress = cover?.effect?.getComputedTiming().progress;
+      if (cover?.playState === "running" && progress != null && progress < 0.5) {
+        // Liquid 缓动在时间轴 40% 时已走过九成距离，避开缩放最快的几帧
+        if (
+          progress >= 0.4 &&
+          !visualizerMounted.value &&
+          settings.player.playerBgType === "animation" &&
+          visibility.value
+        )
+          visualizerMounted.value = true;
+        contentFrame = requestAnimationFrame(prepareDuringTransition);
+        return;
+      }
+      preparePlayerContent();
+      visualizerMounted.value = visibility.value;
+    };
+    prepareDuringTransition();
+  });
 };
 
-/** 普通过渡完成后准备内容，共享过渡由快照结束驱动 */
+/** 非共享过渡沿用动画结束后加载的时机 */
 const onAfterEnter = (): void => {
   if (!isPlayerExpanded.value || playerTransitionActive.value) return;
   preparePlayerContent();
 };
 
-watch(
-  playerTransitionActive,
-  (active, previous, onCleanup) => {
-    if (active || !previous || !isPlayerExpanded.value) return;
-    // 动画结束后再加载歌词引擎，避免解析抢占动画帧
-    const idle = requestIdleCallback(
-      () => {
-        if (!playerTransitionActive.value && isPlayerExpanded.value) preparePlayerContent();
-      },
-      { timeout: 300 },
-    );
-    onCleanup(() => cancelIdleCallback(idle));
-  },
-  { immediate: true },
-);
-
 /** 收起前取消可视化初始化，歌词随 contentActive 冻结 */
 const onBeforeLeave = (): void => {
+  cancelAnimationFrame(contentFrame);
   cancelIdleCallback(visualizerIdle);
   visualizerIdle = 0;
 };
@@ -159,7 +167,10 @@ const onAfterLeave = (): void => {
   visualizerMounted.value = false;
 };
 
-onBeforeUnmount(() => cancelIdleCallback(visualizerIdle));
+onBeforeUnmount(() => {
+  cancelAnimationFrame(contentFrame);
+  cancelIdleCallback(visualizerIdle);
+});
 
 const {
   immersive,
@@ -218,6 +229,7 @@ provide(fullPlayerContextKey, {
         <BottomSpectrum
           v-if="
             isPlayerExpanded &&
+            contentPrepared &&
             visualizerMounted &&
             visibility &&
             settings.player.enableSpectrum &&

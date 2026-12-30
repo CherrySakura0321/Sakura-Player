@@ -22,7 +22,9 @@ html[data-reduced-motion] {
   .player-shell {
     --un-scale-x: 1;
     --un-scale-y: 1;
-    transition: opacity 240ms ease;
+    transition:
+      opacity 240ms ease,
+      visibility 240ms ease;
   }
 
   .player-panel {

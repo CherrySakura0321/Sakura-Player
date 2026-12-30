@@ -142,14 +142,14 @@ const chrome = computed(() => theme.definition.chrome);
 </script>
 
 <template>
-  <!-- 主界面 -->
+  <!-- 淡出结束后停止绘制主界面，收起播放页时立即恢复可见 -->
   <div
-    class="player-shell text-on-surface transition-[transform,opacity] duration-360 ease-[cubic-bezier(0.25,1,0.35,1)] origin-center"
+    class="player-shell text-on-surface transition-[transform,opacity,visibility] duration-360 ease-[cubic-bezier(0.25,1,0.35,1)] origin-center"
     :style="playerTransitionActive ? { transition: 'none' } : undefined"
     :inert="isPlayerExpanded && fullPlayerReady"
     :class="[
       shell.root,
-      isPlayerExpanded && fullPlayerReady ? 'scale-95 opacity-0 pointer-events-none' : '',
+      isPlayerExpanded && fullPlayerReady ? 'scale-95 opacity-0 invisible pointer-events-none' : '',
     ]"
   >
     <!-- 侧边栏 -->

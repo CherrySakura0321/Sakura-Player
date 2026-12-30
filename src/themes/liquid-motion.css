@@ -45,7 +45,7 @@ html[data-theme-motion="liquid"] {
     );
   }
 
-  &[data-player-transition] {
+  &[data-player-transition]::view-transition {
     --player-vt-easing: var(--liquid-ease);
     --player-vt-duration: 340ms;
   }

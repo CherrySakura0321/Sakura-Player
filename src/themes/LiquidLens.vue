@@ -4,7 +4,7 @@ import { bakeLensMap, materialKey, type LensMap } from "./material";
 const props = defineProps<{
   /** 平衡档也保留折射的重点表面 */
   priority?: boolean;
-  /** 不可见的播放器不保留位移图 */
+  /** 不可见时移除滤镜并停止监听尺寸 */
   inactive?: boolean;
 }>();
 
@@ -22,6 +22,8 @@ const id = `sakura-lens-${useId()}`;
 const surface = shallowRef<HTMLElement>();
 const material = inject(materialKey);
 const map = shallowRef<LensMap>();
+// 每个镜片只复用上一次的编码结果，收起播放器时无需重新逐像素烘焙
+let cached: { radius: number; detail: boolean; map: LensMap } | undefined;
 const liveSize = shallowRef<LiveSize>();
 const optics = shallowRef<SurfaceOptics>({ blur: 10, strength: 1 });
 const high = computed(() => material?.value.high ?? false);
@@ -61,8 +63,18 @@ const measureAndBake = (element: HTMLElement, detail: boolean): void => {
   optics.value = { blur, strength };
   const physicalPixels = width * height * devicePixelRatio ** 2;
   if (width > 0 && height > 0 && physicalPixels <= (detail ? 1_200_000 : 550_000)) {
-    map.value = bakeLensMap(width, height, radius, detail);
+    if (
+      !cached ||
+      cached.map.width !== width ||
+      cached.map.height !== height ||
+      cached.radius !== radius ||
+      cached.detail !== detail
+    ) {
+      cached = { radius, detail, map: bakeLensMap(width, height, radius, detail) };
+    }
+    map.value = cached.map;
   } else {
+    cached = undefined;
     map.value = undefined;
   }
 };

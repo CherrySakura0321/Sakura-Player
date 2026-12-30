@@ -31,10 +31,12 @@ html[data-cover-transition] {
 
 /* 播放栏与全屏播放器之间的封面过渡 */
 html[data-player-transition] {
-  --player-vt-duration: 360ms;
-  --player-vt-easing: cubic-bezier(0.25, 1, 0.35, 1);
+  &::view-transition {
+    --player-vt-duration: 360ms;
+    --player-vt-easing: cubic-bezier(0.25, 1, 0.35, 1);
+  }
 
-  &[data-player-transition="collapse"] {
+  &[data-player-transition="collapse"]::view-transition {
     --player-vt-duration: 340ms;
     --player-vt-easing: cubic-bezier(0.2, 0.9, 0.3, 1);
   }
@@ -62,12 +64,13 @@ html[data-player-transition] {
   }
 }
 
+/* 仅快照读取圆角，避免在根元素修改 CSS 变量触发整页逐字歌词样式重算 */
 @keyframes player-cover-radius {
   from {
-    border-radius: var(--player-cover-from-radius);
+    border-radius: attr(data-player-cover-from-radius type(*));
   }
   to {
-    border-radius: var(--player-cover-to-radius);
+    border-radius: attr(data-player-cover-to-radius type(*));
   }
 }
 

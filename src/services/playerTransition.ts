@@ -82,8 +82,8 @@ export const cancelPlayerTransition = (): void => {
   covers = [];
   const root = document.documentElement;
   root.removeAttribute("data-player-transition");
-  root.style.removeProperty("--player-cover-from-radius");
-  root.style.removeProperty("--player-cover-to-radius");
+  root.removeAttribute("data-player-cover-from-radius");
+  root.removeAttribute("data-player-cover-to-radius");
 };
 
 /**
@@ -120,10 +120,11 @@ export const setPlayerExpanded = (expanded: boolean): void => {
   }
 
   const root = document.documentElement;
+  const fromRadius = getComputedStyle(source).borderRadius;
   source.setAttribute("data-player-shared", "");
   covers.push(source);
   root.setAttribute("data-player-transition", expanded ? "expand" : "collapse");
-  root.style.setProperty("--player-cover-from-radius", getComputedStyle(source).borderRadius);
+  root.setAttribute("data-player-cover-from-radius", fromRadius);
   const active = document.startViewTransition(async () => {
     if (playerTransition.value !== active) return;
     source.removeAttribute("data-player-shared");
@@ -145,9 +146,10 @@ export const setPlayerExpanded = (expanded: boolean): void => {
       await targetImage.decode().catch(() => {});
     }
     if (playerTransition.value !== active || !target) return;
+    const toRadius = getComputedStyle(target).borderRadius;
     covers.push(target);
     target.setAttribute("data-player-shared", "");
-    root.style.setProperty("--player-cover-to-radius", getComputedStyle(target).borderRadius);
+    root.setAttribute("data-player-cover-to-radius", toRadius);
   });
   playerTransition.value = active;
   void active.ready.catch(() => {});
