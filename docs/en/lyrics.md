@@ -65,3 +65,9 @@ Compatible formats write available translation and romanization as line-timed `.
 | Taskbar lyrics | Native lyric rendering inside the Windows taskbar                                              |
 
 Configure styles in **Settings → External Lyrics**, and toggle windows through the toolbar, tray, or other available controls. Linux positioning, always-on-top, and click-through depend on the desktop environment; see [Wayland compatibility](/en/troubleshooting/wayland).
+
+### Dynamic Island lyrics {#dynamic-island}
+
+Go to **Settings → External Lyrics → Dynamic Island Lyric** and turn on **Enable Dynamic Island**. The lyrics appear at the top of the screen. Drag the window to move it.
+
+Turn on **Word Highlight** for lyrics with word timings. **Show Translation** puts available translations on the second line. Use **Always Two Lines** to keep the same height when there is no translation. With **Hide when paused** on, lyrics reappear when you resume playback.

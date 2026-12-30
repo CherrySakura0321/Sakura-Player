@@ -10,9 +10,9 @@ The player supports list repeat, repeat-one, and shuffle, with queue viewing and
 
 **Settings → Player → Playback control → Find Song Highlights** is enabled by default. Once a track finishes loading, the player queries NetEase's chorus annotations or Kugou's highlight annotations. It reuses existing platform sessions and the selected Kugou standard/concept variant without requiring a separate service setup.
 
-When annotations are available, gold bands show the highlight ranges on the progress bar. Click the **flame button** to jump to a highlight's start in the regular, floating, or full-screen player. Seeking while paused keeps playback paused. For multiple highlights, the button selects the next upcoming range, or returns to the first when none remain. The bands display ranges; adjust playback position by dragging the progress bar as usual.
+The progress bar marks the start of each available highlight. Click the **flame button** to jump to the next one or, after the last one, back to the first. This works in the regular, floating, and full-screen players. Seeking while paused keeps playback paused.
 
-Turn off **Highlight marks on progress bar** to hide the bands and keep highlight lookup and the flame button available.
+Turn off **Highlight marks on progress bar** to hide the markers and keep the flame button. With markers visible, you can also choose a **Highlight feedback effect**. It is off by default. Turn it on to choose colors and preview how the progress bar changes during a highlight.
 
 - **NetEase and Kugou tracks:** Queries NetEase chorus and Kugou highlight annotations concurrently and merges valid ranges, using the exact song ID or Hash on the native platform and metadata matching on the other.
 - **Local, QQ Music, and streaming tracks:** Search by title and artist, then use album and duration to select a matching version. No highlight range is shown when a reliable match cannot be found.
@@ -21,7 +21,7 @@ Turn off **Highlight marks on progress bar** to hide the bands and keep highligh
 
 Highlight queries require a network connection and depend on platform annotation coverage. For repeated failures, check your connection and [platform login status](/en/integrations#accounts-and-online-pages).
 
-Queries send the song ID / Hash or title-and-artist search terms to the corresponding platform. They do not read or upload audio files. Turning off **Find Song Highlights** stops new highlight queries and hides the bands and flame button.
+Queries send the song ID / Hash or title-and-artist search terms to the corresponding platform. They do not read or upload audio files. Turning off **Find Song Highlights** stops new highlight queries and hides the markers and flame button.
 
 ## Playback toolbar menu
 
@@ -33,7 +33,15 @@ Queries send the song ID / Hash or title-and-artist search terms to the correspo
 | A-B Loop                 | Set A and B, with B later than A, then enable segment looping                                                |
 | Sleep Timer              | Set a 1–180 minute timer, optionally waiting for the current track to finish                                 |
 
-These tools are available from the More menu in both the regular toolbar and full-screen player. The timer stops playback; it does not schedule an operating-system shutdown.
+Open these tools from **More** on the playback bar. The timer stops playback and leaves your computer running.
+
+## Vocal Separation {#vocal-separation}
+
+1. Go to **Settings → Player → Vocal Separation** and turn on **Enable vocal separation**. This beta feature is off by default.
+2. The first time, select **Manage components → Download components**. Once installed, the components work offline.
+3. Play a track and open **More → Vocal Separation** on the playback bar. Move the slider left for more backing or right for more vocals. Center it or click **Restore original** to hear the original mix. In the AM Style full-screen player, you can also click the microphone at the bottom right.
+
+**Keep vocal separation when switching tracks** is on by default. For a one-song adjustment, turn it off in the same settings section. The next track will play with its original mix. After a track change or seek, you may see **Catching up · Original mix**. You can keep listening while separation catches up and your mix resumes.
 
 ## Fades and crossfade
 
@@ -69,10 +77,10 @@ Select **Analyze spectrum** to sample a local audio file. A high-frequency cutof
 
 ## Lyrics, spectrum, and shortcuts
 
-- Click the playback-bar cover to expand the full-screen player and switch lyrics, queue, and immersive display. Under **Settings → Appearance → Player → Player Layout**, choose Classic, Fullscreen Cover, Fullscreen Lyrics, or AM Style.
+- Click the cover on the playback bar to expand the player. In **Settings → Appearance → Player → Player Layout**, choose Classic, Fullscreen Cover, Fullscreen Lyrics, or AM Style. Click the down arrow at the bottom to collapse the player. In AM Style, click the handle at the top.
 - Enable the spectrum in **Settings → Player → Music spectrum**.
-- Configure in-app and global scopes separately in **Settings → Hotkey Settings**. Duplicate or system-occupied combinations produce conflict messages.
-- See [Lyrics](/en/lyrics) for desktop lyrics, Dynamic Island, and Windows taskbar lyrics.
+- Set in-app and global shortcuts separately in **Settings → Hotkey Settings**.
+- To follow the words after collapsing the player, turn on [Dynamic Island lyrics](/en/lyrics#dynamic-island).
 
 Linux shortcuts and floating windows can depend on the desktop environment. See [Wayland compatibility](/en/troubleshooting/wayland).
 

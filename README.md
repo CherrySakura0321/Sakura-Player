@@ -27,41 +27,21 @@
 > Sakura Player 可与上游原版独立安装、并存使用，并独立管理自己的用户数据。
 > Fork 修改日期：**2026-10-13**。上游版权声明与来源信息保留于 [NOTICE](./NOTICE)。
 
-## 相对上游的新增功能
+## 常用入口
 
-以下按 Sakura Player **v1.2.0** 与上游 **2026-10-18 的 `dev`（[`aa460b50`](https://github.com/SPlayer-Dev/SPlayer-Next/commit/aa460b502639167c82d4fb7e06ce10f9f744d11b)）** 的代码差异整理，功能归属以上述基线为准
+这里介绍的是 `dev` 分支。各版本包含的功能和安装包见[发行说明](https://github.com/CherrySakura0321/Sakura-Player/releases)。
 
-### 二开新增功能
+- **统计 → [年度听歌报告](https://sakura-player.pyabunny.com/annual-report.html)**。选择年份，全屏回看每季最常听的歌，还能把曲库里的歌曲保存为年度歌单。
+- **设置 → 播放设置 → [人声分离](https://sakura-player.pyabunny.com/playback.html#vocal-separation)**。下载组件，选择切歌时是否保留效果。播放时点击 **更多 → 人声分离** 调节人声和伴奏。
+- **点击播放栏封面**，打开[全屏播放器](https://sakura-player.pyabunny.com/playback.html#歌词、频谱与快捷键)。想把歌词悬浮在屏幕顶部，去 **设置 → 外部歌词 → [灵动岛歌词](https://sakura-player.pyabunny.com/lyrics.html#dynamic-island)**。
 
-| 功能                                                                            | 本分支新增内容                                                                                                                                                                                 |
-| ------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [歌曲高潮查询与跳转](https://sakura-player.pyabunny.com/playback.html#歌曲高潮) | 查询网易云副歌与酷狗高潮标注，进度条显示金色区间，火焰按钮一键跳转；支持多段标注、普通 / 浮动 / 全屏布局，以及本地、QQ 音乐和流媒体歌曲的元数据匹配                                            |
-| [AI 歌词翻译与生成](https://sakura-player.pyabunny.com/ai.html)                 | 自选翻译、音译、逐字翻译与逐字音译；支持简中、繁中、英、日、韩译文，提供补齐缺失与从头完整生成两种模式，并保留未选择的辅助轨道                                                                 |
-| AI 模型调用与续译                                                               | 在上游已有模型配置的基础上，新增 OpenAI Compatible / Anthropic 实际文本调用、连接测试、流式预览与取消，以及 OpenAI 兼容服务的思考等级设置；失败或取消后可在当前弹窗会话内继续生成              |
-| [本地歌词智能对齐](https://sakura-player.pyabunny.com/lyric-alignment.html)     | 原生 Rust 将已有翻译、音译映射到主歌词逐字时间轴，无需 Python 或模型 API Key；支持重新对齐、逐行预览和勾选应用。音译开箱即用，翻译模型支持后台下载、校验、取消、重试与移除，准备完成后离线运行 |
-| [完整歌词保存](https://sakura-player.pyabunny.com/lyrics.html#复制、分享与保存) | 在复制工具中新增整首歌词保存，可写入本地独立音频标签、导出 LRC 或保存符合条件的 TTML；音乐标签保留原歌词格式与辅助轨道，支持跨词音译范围的保存与恢复                                           |
-| 保存前差异预览                                                                  | 按音乐标签、LRC、TTML 目标查看写入前后的歌词差异，显示增删行、格式变化和已确定的目标路径                                                                                                       |
-| 喜欢列表一键复制                                                                | 将「我喜欢的音乐」中当前筛选、排序后的整份列表复制为「歌名 - 歌手」，顺序与页面一致                                                                                                            |
-| 暂停时隐藏灵动岛                                                                | 新增可选的暂停自动收起与恢复播放后重新显示，保留窗口位置                                                                                                                                       |
+### 与上游的关系
 
-AI 生成和本地对齐处理已有歌词文本，沿用主歌词时间轴，不识别音频或重新打轴；应用结果后仍需显式保存。音乐标签和符合条件的 TTML 可保存逐字辅助轨道；LRC 通过 Sakura 扩展标签保留逐字译文及跨词音译范围，其他播放器的支持可能不同。歌曲高潮依赖联网查询平台已有标注，插件来源歌曲暂不参与
+Sakura Player 沿用了 SPlayer-Next 的播放、曲库、在线服务、歌词、插件和外部控制功能。以[上游提交 `aa460b50`](https://github.com/SPlayer-Dev/SPlayer-Next/commit/aa460b502639167c82d4fb7e06ce10f9f744d11b) 为比较基准，Sakura Player v1.2.0 增加了高潮跳转、AI 歌词断点续译、本地歌词对齐、保存前差异预览、复制筛选后的喜欢列表和暂停时隐藏灵动岛等功能。
 
-### 二开体验与配套改进
-
-- **歌词显示**：新增逐字译文高亮，完善辅助歌词折行高亮、跨词音译关联、音译居中排版，以及应用后的即时刷新，适配默认与 AMLL 引擎
-- **音频输出**：增加输出边界的短时平滑淡变，改进输出流异步回收，修复切歌时旧输出流未及时停止的问题
-- **独立发行与并存**：独立应用标识、安装名称、用户数据和更新源；便携版使用 `SakuraPlayerData/`，新配置使用独立服务端口，保留插件与 MCP 兼容接口，详见下方 [Fork 兼容与并存](#fork-兼容与并存)
-- **更新与维护**：初始更新通道跟随安装版本，并保留用户已选通道；完善发行资源校验、原生构建失败重试、列表表头显示和中英文文档，贡献者列表将本仓库作者置顶
-
-### 上游继承与同步功能
-
-FFmpeg / Rust 解码、CUE 分轨、本地曲库与歌单、听歌统计、在线音乐、自建媒体源、听歌识曲、音乐下载、基础歌词格式与逐字显示、桌面歌词 / 灵动岛 / Windows 任务栏歌词、系统媒体控制、插件、HTTP / WebSocket API 和 MCP 等能力继承自 [SPlayer-Next](https://github.com/SPlayer-Dev/SPlayer-Next)，感谢 imsyy 与上游贡献者
-
-流媒体子系统重构、插件与 MCP 扩展、播放页屏幕常亮、酷狗列表分页修复，以及当前上游已有的翻译 / 音译副行独立字号等，归入上游已有或同步改进
+独立安装、数据目录和更新方式见 [Fork 兼容与并存](#fork-兼容与并存)。
 
 ## 功能特性
-
-以下为完整功能概览，包含上游继承能力与本分支新增功能，功能归属见上方说明
 
 | 功能           | 内容                                                                                                       | 使用说明                                                                                                                                                           |
 | -------------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -87,13 +67,11 @@ AI 歌词功能支持 OpenAI Compatible 与 Anthropic 协议，使用你配置�
 
 ## 歌曲高潮
 
-播放器默认查询网易云的副歌标注与酷狗的高潮标注，复用现有登录会话；本地、QQ 音乐与流媒体歌曲通过元数据匹配。有标注时，进度条显示金色高潮区间，点击播放栏的 **火焰按钮** 即可跳转，普通、浮动和全屏布局均可使用。
-
-可在 **设置 → 播放设置 → 播放控制 → 获取歌曲高潮** 中关闭。查询需要联网，依赖平台标注覆盖；没有结果或请求失败时可再次点击火焰按钮重试。不读取或上传音频文件，不进行本地音频分析。完整说明见[歌曲高潮](https://sakura-player.pyabunny.com/playback.html#歌曲高潮)。
+点击播放栏的 **火焰按钮** 跳到下一段高潮，进度条会标出每段的起点。查询需要联网，结果取决于网易云和酷狗已有的标注。标记、特效和配色的设置见[歌曲高潮](https://sakura-player.pyabunny.com/playback.html#歌曲高潮)。
 
 ## 下载与文档
 
-- [下载页面](https://sakura-player.pyabunny.com/download.html)提供 Windows / macOS / Linux 的 x64 与 ARM64 安装包选择；请核对设备架构及安装形式
+- 在[下载页面](https://sakura-player.pyabunny.com/download.html)选择更新通道，核对当前版本提供的系统、架构和安装形式。
 - [GitHub Releases](https://github.com/CherrySakura0321/Sakura-Player/releases)保留历史发行；[Nightly](https://github.com/CherrySakura0321/Sakura-Player/releases/tag/nightly)为独立滚动开发版
 - 在 **设置 → 关于软件 → 更新** 中选择通道；应用内更新或手动下载安装取决于平台与安装形式，详见[更新说明](https://sakura-player.pyabunny.com/download.html#更新方式)
 - 完整操作流程见[文档站](https://sakura-player.pyabunny.com/)与[使用指南](https://sakura-player.pyabunny.com/guide.html)；平台与服务功能也受账号权限和第三方接口可用性影响
@@ -102,8 +80,8 @@ AI 歌词功能支持 OpenAI Compatible 与 Anthropic 协议，使用你配置�
 
 ### 环境要求
 
-- **Node.js** >= 22.19.0
-- **pnpm** >= 10，优先使用 `package.json` 中 `packageManager` 指定的版本
+- **Node.js** >= 24.0.0
+- **pnpm** >= 12，优先使用 `package.json` 中 `packageManager` 指定的版本
 - **Rust 与平台 C/C++ 工具链**；Windows 使用 Git Bash，Linux 需音频与媒体控制开发包，详见[贡献指南](https://sakura-player.pyabunny.com/contributing.html)
 
 ### 原生模块
@@ -136,16 +114,7 @@ pnpm dev
 
 ### 构建
 
-```bash
-pnpm build         # 完整构建：清理 → 原生模块 → 类型检查 → electron-vite
-
-pnpm build:win        # Windows 安装包和便携 ZIP，输出到 dist
-pnpm build:win:setup  # 仅生成 Windows 安装包和更新文件，输出到 dist/setup
-pnpm build:mac     # 打包 macOS
-pnpm build:linux   # 打包 Linux（AppImage / deb / rpm / tar.gz / pacman）
-```
-
-> 默认仅构建当前架构，暂不支持交叉编译。
+Windows 用 `pnpm build:win` 生成安装包和便携 ZIP，只需安装包和更新文件时用 `pnpm build:win:setup`。输出目录和清理范围见 [Windows 打包](https://sakura-player.pyabunny.com/contributing.html#windows-build)。macOS 和 Linux 分别用 `pnpm build:mac` 和 `pnpm build:linux`。
 
 ### 其他脚本
 

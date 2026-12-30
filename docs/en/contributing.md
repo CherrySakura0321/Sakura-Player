@@ -43,7 +43,7 @@ pnpm build:mac
 pnpm build:linux
 
 # Build selected electron-builder targets
-pnpm build:win nsis
+pnpm build:win nsis  # Clears dist. Use build:win:setup to keep other packages.
 pnpm build:mac dmg
 pnpm build:linux tar.gz
 
@@ -51,11 +51,16 @@ pnpm build:linux tar.gz
 pnpm build:unpack
 ```
 
-A full Windows build clears `dist`. The installer-only command clears and writes to
-`dist/setup`, leaving the last full build intact. Both run native builds and type checks
-and reuse Cargo's build cache. Unset `SKIP_NATIVE_BUILD` before packaging.
-Use `pnpm build:win` for the portable ZIP. Running `electron-builder` directly bypasses
-the custom ZIP target that adds `.portable` and `SakuraPlayerData/`.
+### Windows packages {#windows-build}
+
+| Command                | Directory cleared and used for output                       | Files                                          |
+| ---------------------- | ----------------------------------------------------------- | ---------------------------------------------- |
+| `pnpm build:win`       | All of `dist/`, including any previous `dist/setup/`        | NSIS installer, update files, and portable ZIP |
+| `pnpm build:win:setup` | Only `dist/setup/`. Other files under `dist/` stay in place | NSIS installer and update files                |
+
+Unset `SKIP_NATIVE_BUILD` before packaging. Both commands build native modules and check types. Build on the target architecture. Passing `--arm64` alone cannot change the native files compiled earlier. Packaging stops if any required file is missing or has the wrong architecture.
+
+Use `pnpm build:win` for the portable version. The packaging script adds `.portable` and an empty `SakuraPlayerData/` directory while writing the ZIP. Running `electron-builder` directly skips this step.
 
 See [electron-builder targets](https://www.electron.build/docs/targets) for all package targets.
 

@@ -4,8 +4,8 @@ layout: home
 
 hero:
   name: "Sakura Player"
-  text: "听音乐，本该如此"
-  tagline: 一款简洁而精致的多平台桌面音乐播放器。支持多种音频格式与丰富的歌词展现形式，性能经过深度优化，每一处细节都恰到好处。基于 SPlayer-Next 的非官方二次开发版本。
+  text: "桌面音乐播放器"
+  tagline: 播放电脑和媒体服务器里的音乐，跟着逐字歌词唱歌。支持 Windows、macOS 和 Linux。基于 SPlayer-Next 的非官方分支。
   actions:
     - theme: brand
       text: 立即下载
@@ -18,6 +18,11 @@ hero:
       link: https://github.com/CherrySakura0321/Sakura-Player
 
 features:
+  - icon: 📅
+    title: 年度听歌报告（开发版）
+    details: 在统计页选择年份，看看每个季节最常听的歌，把曲库里的歌存成年度歌单。
+    link: /annual-report
+    linkText: 查看报告用法
   - icon: 🎵
     title: 本地播放与音质诊断
     details: 支持 FLAC、ALAC、WAV、APE 等格式和 CUE 分轨，可查看源文件、解码和输出参数。Windows 支持 WASAPI 独占直通。

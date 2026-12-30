@@ -43,23 +43,29 @@ pnpm dev -- [参数]...
 基础命令
 
 ```bash
-pnpm build         # 完整构建：清理 → 原生模块 → 类型检查 → electron-vite
+pnpm build            # 完整构建：清理 → 原生模块 → 类型检查 → electron-vite
 pnpm build:win        # Windows 安装包和便携 ZIP
 pnpm build:win:setup  # 仅打包 Windows 安装包和更新文件
-pnpm build:mac     # 打包 macOS
-pnpm build:linux   # 打包 Linux
+pnpm build:mac        # 打包 macOS
+pnpm build:linux      # 打包 Linux
 ```
 
-Windows 完整构建会清空 `dist`。只需要安装包时，`pnpm build:win:setup` 只清理并写入
-`dist/setup`，保留上次完整构建的文件。两条命令都运行原生构建和类型检查，复用 Cargo 缓存。
-打包前请取消 `SKIP_NATIVE_BUILD`。请用 `pnpm build:win` 生成便携版，直接调用
-`electron-builder` 会绕过写入 `.portable` 和 `SakuraPlayerData/` 的自定义 ZIP 目标。
+### Windows 打包 {#windows-build}
 
-高级命令
+| 命令                   | 清理和输出目录                                  | 生成的文件                      |
+| ---------------------- | ----------------------------------------------- | ------------------------------- |
+| `pnpm build:win`       | `dist/`，包括已有的 `dist/setup/`               | NSIS 安装包、更新文件和便携 ZIP |
+| `pnpm build:win:setup` | 只清理 `dist/setup/`，保留 `dist/` 下的其他文件 | NSIS 安装包和更新文件           |
+
+打包前取消 `SKIP_NATIVE_BUILD`。两条命令都会构建原生模块并检查类型。请在目标架构上构建，单独传入 `--arm64` 不会改变此前编译的原生文件。文件缺失或架构不符时，打包会停止。
+
+便携版使用 `pnpm build:win`。打包脚本在压缩时把 `.portable` 和空的 `SakuraPlayerData/` 写入 ZIP。直接运行 `electron-builder` 会跳过这一步。
+
+### 指定打包格式和生成解包目录
 
 ```bash
-# 上面的构建命令默认会构建当前平台和架构的全部 target。可以通过下面的方法指定只打包某些 target
-pnpm build:win nsis       # 打包 Windows 的 nsis 格式
+# 按平台指定打包格式
+pnpm build:win nsis       # 清空 dist 后只打包 NSIS，需保留其他产物时用 build:win:setup
 pnpm build:mac dmg        # 打包 macOS 的 dmg 格式
 pnpm build:linux tar.gz   # 打包 Linux 的 tar.gz 格式
 # 全部 target 的列表详见 https://www.electron.build/docs/targets

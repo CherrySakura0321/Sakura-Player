@@ -3,8 +3,8 @@ layout: home
 
 hero:
   name: "Sakura Player"
-  text: "Music, the way it should be"
-  tagline: A clean and refined cross-platform desktop music player with broad format support, expressive lyrics, deep performance optimization, and carefully crafted details. An unofficial fork of SPlayer-Next.
+  text: "Desktop music player"
+  tagline: Play music from your computer or media server and sing along with word-timed lyrics on Windows, macOS, and Linux. An unofficial fork of SPlayer-Next.
   actions:
     - theme: brand
       text: Download
@@ -17,6 +17,11 @@ hero:
       link: https://github.com/CherrySakura0321/Sakura-Player
 
 features:
+  - icon: 📅
+    title: Year in Music (dev branch)
+    details: Pick a year in Stats, revisit each season’s most played song, and save a playlist from your local library.
+    link: /en/annual-report
+    linkText: Read the recap guide
   - icon: 🎵
     title: Local playback and audio diagnostics
     details: Play FLAC, ALAC, WAV, APE, and CUE tracks and inspect source, decoder, and output formats. On Windows, compatible setups can use WASAPI exclusive direct output.
