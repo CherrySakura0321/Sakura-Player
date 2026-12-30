@@ -1,6 +1,6 @@
-import type { Ref, ShallowRef } from "vue";
+import type { InjectionKey, Ref, ShallowRef } from "vue";
 import type { LyricLine } from "@shared/types/lyrics";
-import type { NowPlayingSnapshot } from "@shared/types/nowPlaying";
+import type { NowPlayingPositionSync, NowPlayingSnapshot } from "@shared/types/nowPlaying";
 import type { Track } from "@shared/types/player";
 import { clampLastLineEnd } from "lyric-kit";
 
@@ -11,6 +11,10 @@ const SYNC_DRIFT_THRESHOLD = 300;
 let currentNowPlayingMs = 0;
 
 export const getNowPlayingCurrentMs = (): number => currentNowPlayingMs;
+
+/** 当前窗口的逐字绘制回调，与行索引共用同一帧时间 */
+export const nowPlayingFrameKey: InjectionKey<Set<(timeMs: number) => void>> =
+  Symbol("nowPlayingFrame");
 
 export interface NowPlayingSyncOptions {
   /** 选择当前主行索引的算法 */
@@ -28,11 +32,14 @@ export interface NowPlayingSync {
 }
 
 /**
- * 播放状态同步
- * 拉取 / 订阅快照、维护播放锚点、RAF 高频更新 currentMs 与 primaryIndex
+ * 同步播放快照、时间锚点和逐帧歌词进度
+ * @param options - 窗口的选行算法与日志标识
+ * @returns 当前曲目、歌词、播放状态和主行索引
  */
 export const useNowPlayingSync = (options: NowPlayingSyncOptions): NowPlayingSync => {
   const { pickIndex, logTag } = options;
+  const frameListeners = new Set<(timeMs: number) => void>();
+  provide(nowPlayingFrameKey, frameListeners);
 
   const track = shallowRef<Track | null>(null);
   const lyric = shallowRef<LyricLine[]>([]);
@@ -99,11 +106,15 @@ export const useNowPlayingSync = (options: NowPlayingSyncOptions): NowPlayingSyn
     resetAnchor(snap.position, snap.sendTimestamp);
   };
 
+  /** 同步歌词行与逐字进度，暂停时也处理跳转和偏移变化 */
   const syncOnce = (): void => {
     const next = playing.value ? anchorPos + (performance.now() - anchorPerf) * speed : anchorPos;
     currentNowPlayingMs = next + lyricOffsetMs;
     const idx = pickIndex(lyric.value, currentNowPlayingMs);
     if (idx !== primaryIndex.value) primaryIndex.value = idx;
+    if (!document.hidden) {
+      for (const render of frameListeners) render(currentNowPlayingMs);
+    }
   };
 
   const tick = (): void => {
@@ -130,37 +141,51 @@ export const useNowPlayingSync = (options: NowPlayingSyncOptions): NowPlayingSyn
   };
 
   const unsubscribers: Array<() => void> = [];
+  let awaitingSnapshot = true;
 
   onMounted(async () => {
     document.addEventListener("visibilitychange", onVisibilityChange);
-    try {
-      const snap = await window.api.nowPlaying.requestSnapshot();
-      applySnapshot(snap);
-    } catch (error) {
-      console.error(`[${logTag}] requestSnapshot failed`, error);
-    }
-
+    // 先订阅再请求，避免初始快照往返时漏掉切歌、跳转或偏移调整
+    let position: NowPlayingPositionSync | undefined;
+    let offset: number | undefined;
     unsubscribers.push(
       window.api.nowPlaying.onLyricChange((snap) => {
+        awaitingSnapshot = false;
         applySnapshot(snap);
         kickTick();
       }),
       window.api.nowPlaying.onPositionSync((data) => {
+        if (awaitingSnapshot) position = data;
         playing.value = data.playing;
         applyAnchor(data.position, data.sendTimestamp, data.speed);
         kickTick();
       }),
       window.api.nowPlaying.onLyricOffsetChange(({ offsetMs }) => {
+        if (awaitingSnapshot) offset = offsetMs;
         lyricOffsetMs = offsetMs;
         // 暂停时主动重算一次
         syncOnce();
       }),
     );
 
-    kickTick();
+    try {
+      const snap = await window.api.nowPlaying.requestSnapshot();
+      if (!awaitingSnapshot) return;
+      applySnapshot({
+        ...snap,
+        ...(position && position.sendTimestamp >= snap.sendTimestamp ? position : {}),
+        lyricOffsetMs: offset ?? snap.lyricOffsetMs,
+      });
+      kickTick();
+    } catch (error) {
+      if (awaitingSnapshot) console.error(`[${logTag}] requestSnapshot failed`, error);
+    } finally {
+      awaitingSnapshot = false;
+    }
   });
 
   onBeforeUnmount(() => {
+    awaitingSnapshot = false;
     document.removeEventListener("visibilitychange", onVisibilityChange);
     if (rafId !== null) {
       cancelAnimationFrame(rafId);

@@ -166,7 +166,7 @@ overrides:
   node-abi: ^4.33.0
 
 patchedDependencies:
-  lyric-dom@0.3.1: 8ba8dba454e4bf5106fb467d4dc178674c0edfbc739ed6c317117b8e7183bf3d
+  lyric-dom@0.3.1: fa40524f46a08717478ab07cd9ddbeddef13f4761093680404db0d5f10566973
 
 importers:
 
@@ -337,7 +337,7 @@ importers:
         version: 1.10.0
       lyric-dom:
         specifier: ^0.3.1
-        version: 0.3.1(patch_hash=8ba8dba454e4bf5106fb467d4dc178674c0edfbc739ed6c317117b8e7183bf3d)
+        version: 0.3.1(patch_hash=fa40524f46a08717478ab07cd9ddbeddef13f4761093680404db0d5f10566973)
       markdown-it-mathjax3:
         specifier: ^4.3.2
         version: 4.3.2
@@ -9125,7 +9125,7 @@ snapshots:
     dependencies:
       yallist: 4.0.0
 
-  lyric-dom@0.3.1(patch_hash=8ba8dba454e4bf5106fb467d4dc178674c0edfbc739ed6c317117b8e7183bf3d): {}
+  lyric-dom@0.3.1(patch_hash=fa40524f46a08717478ab07cd9ddbeddef13f4761093680404db0d5f10566973): {}
 
   lyric-kit@0.7.0: {}
 

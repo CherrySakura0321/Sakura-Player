@@ -2,3 +2,5 @@
 *.{png,jpg,jpeg,gif,webp,ico,svg} binary
 *.{woff,woff2,ttf,eot} binary
 *.node binary
+# 统一差异的上下文行以空格起始，后接上游源码的制表符
+patches/lyric-dom@0.3.1.patch whitespace=-space-before-tab

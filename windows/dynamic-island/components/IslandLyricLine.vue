@@ -1,7 +1,10 @@
 <script setup lang="ts">
 import type { LyricLine } from "@shared/types/lyrics";
 import { getWordSweepProgress } from "lyric-kit";
-import { getNowPlayingCurrentMs } from "@windows/shared/composables/useNowPlayingSync";
+import {
+  getNowPlayingCurrentMs,
+  nowPlayingFrameKey,
+} from "@windows/shared/composables/useNowPlayingSync";
 
 const props = defineProps<{
   line: LyricLine;
@@ -10,94 +13,54 @@ const props = defineProps<{
   wordByWord: boolean;
 }>();
 
+const frames = inject(nowPlayingFrameKey)!;
 const wordRefs: HTMLSpanElement[] = [];
-
-const getWordProgress = (
-  word: { startTime: number; endTime: number },
-  currentMs: number,
-): string => {
-  const progress = getWordSweepProgress(word, props.line.startTime, currentMs);
-  const pct = (progress * 100).toFixed(1);
-  const px = progress * 4 - 2;
-  const signed = px >= 0 ? `+ ${px.toFixed(2)}px` : `- ${(-px).toFixed(2)}px`;
-  return `calc(${pct}% ${signed})`;
-};
+const lastProgress: number[] = [];
 
 const lineStyle = computed(() => ({
   fontSize: `${props.fontSize}px`,
   fontWeight: props.fontWeight,
 }));
 
+/**
+ * 绑定逐字节点，替换节点后重绘当前进度
+ * @param el - 逐字节点或组件引用
+ * @param index - 词在当前行中的下标
+ */
 const setWordRef = (el: Element | { $el?: Element } | null, index: number): void => {
-  const target = el instanceof Element ? el : (el?.$el ?? null);
-  if (target instanceof HTMLSpanElement) {
-    wordRefs[index] = target;
-  } else {
-    delete wordRefs[index];
-  }
+  const target = el instanceof Element ? el : el?.$el;
+  if (target === wordRefs[index]) return;
+  delete lastProgress[index];
+  if (target instanceof HTMLSpanElement) wordRefs[index] = target;
+  else delete wordRefs[index];
 };
 
-let rafId = 0;
-let lastWordProgress: string[] = [];
-
-const resetRenderCache = (): void => {
-  lastWordProgress = [];
-  wordRefs.length = 0;
-};
-
-const renderFrame = (): void => {
-  if (document.hidden || !props.wordByWord) {
-    rafId = 0;
-    return;
-  }
-  const currentMs = getNowPlayingCurrentMs();
-  for (let i = 0; i < props.line.words.length; i++) {
+/**
+ * 只移动进度变化的字词背景，渐变宽度始终为 4 像素
+ * @param currentMs - 播放时钟已叠加偏移的时间（毫秒）
+ */
+const renderFrame = (currentMs: number): void => {
+  if (!props.wordByWord) return;
+  const { words, startTime } = props.line;
+  for (let i = 0; i < words.length; i++) {
     const el = wordRefs[i];
     if (!el) continue;
-    const progress = getWordProgress(props.line.words[i], currentMs);
-    if (lastWordProgress[i] !== progress) {
-      lastWordProgress[i] = progress;
-      el.style.setProperty("--p", progress);
-    }
-  }
-  rafId = requestAnimationFrame(renderFrame);
-};
-
-const startRenderLoop = (): void => {
-  if (!document.hidden && rafId === 0 && props.wordByWord) {
-    rafId = requestAnimationFrame(renderFrame);
+    const progress = getWordSweepProgress(words[i], startTime, currentMs);
+    if (lastProgress[i] === progress) continue;
+    lastProgress[i] = progress;
+    el.style.backgroundPositionX = `${(1 - progress) * 100}%`;
   }
 };
-
-const stopRenderLoop = (): void => {
-  if (rafId !== 0) {
-    cancelAnimationFrame(rafId);
-    rafId = 0;
-  }
-};
-
-const onVisibilityChange = (): void => {
-  if (document.hidden) stopRenderLoop();
-  else startRenderLoop();
-};
-
-watch(
-  () => props.wordByWord,
-  (enabled) => {
-    resetRenderCache();
-    if (enabled) startRenderLoop();
-    else stopRenderLoop();
-  },
-);
-watch(() => props.line, resetRenderCache);
 
 onMounted(() => {
-  document.addEventListener("visibilitychange", onVisibilityChange);
-  startRenderLoop();
+  frames.add(renderFrame);
+  if (!document.hidden) renderFrame(getNowPlayingCurrentMs());
+});
+onUpdated(() => {
+  if (!document.hidden) renderFrame(getNowPlayingCurrentMs());
 });
 onBeforeUnmount(() => {
-  document.removeEventListener("visibilitychange", onVisibilityChange);
-  stopRenderLoop();
+  frames.delete(renderFrame);
 });
 </script>
 
@@ -130,17 +93,18 @@ onBeforeUnmount(() => {
   text-align: center;
 }
 .dl-word {
-  --p: 0%;
   display: inline;
   color: transparent;
   -webkit-text-fill-color: transparent;
-  background: linear-gradient(
+  /* 背景宽度多出一个字宽和渐变带，位移两端恰好全暗与全亮 */
+  background-image: linear-gradient(
     90deg,
-    var(--di-played) 0%,
-    var(--di-played) calc(var(--p) - 2px),
-    var(--di-unplayed) calc(var(--p) + 2px),
-    var(--di-unplayed) 100%
+    var(--di-played) calc(50% - 2px),
+    var(--di-unplayed) calc(50% + 2px)
   );
+  background-size: calc(200% + 4px) 100%;
+  background-position-x: 100%;
+  background-repeat: no-repeat;
   -webkit-background-clip: text;
   background-clip: text;
 }

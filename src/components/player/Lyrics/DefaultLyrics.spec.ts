@@ -228,11 +228,34 @@ describe("默认歌词引擎显示与配置", () => {
         ]);
         const chars = groups[0].get(".lp-roman-range-main").findAll(":scope > span");
         expect(chars.map((word) => word.text())).toEqual(["愛", "し"]);
-        wrapper.vm.setCurrentTime(1300);
-        const frames = vi.mocked(requestAnimationFrame).mock.calls.map(([callback]) => callback);
-        for (const frame of frames) frame(performance.now());
-        expect(chars[0].attributes("style")).toContain("940");
-        expect(chars[1].attributes("style")).toContain("1140");
+        let nextFrame = 0;
+        /**
+         * 固定字宽与渐变宽度，读取同一音译下两个原词的遮罩位置
+         * @param time - 跳转目标（毫秒）
+         * @returns 两个原词的遮罩横坐标
+         */
+        const positionsAt = (time: number) => {
+          const words = wrapper
+            .findAll(".lp-roman-range-main")[0]
+            .findAll<HTMLElement>(":scope > span");
+          for (const { element } of words) {
+            Object.defineProperties(element, {
+              clientWidth: { value: 44 },
+              clientHeight: { value: 16 },
+            });
+          }
+          wrapper.vm.setCurrentTime(time);
+          const calls = vi.mocked(requestAnimationFrame).mock.calls;
+          const pending = calls.slice(nextFrame);
+          nextFrame = calls.length;
+          for (const [frame] of pending) frame(performance.now());
+          return words.map(({ element }) => parseFloat(element.style.maskPosition));
+        };
+        // 两个原词分别从 940 和 1140 毫秒开始扫过 52 像素
+        expect(positionsAt(1070)).toEqual([-26, -52]);
+        expect(positionsAt(1300)).toEqual([0, -20]);
+        expect(positionsAt(1070)).toEqual([-26, -52]);
+        expect(wrapper.get(".lp-line").element.getAttribute("style")).not.toContain("--t:");
         const html = groups.map((group) => group.html());
         const saved = createLyricSaveContent(
           { id: "range", source: "local", title: "范围音译", artists: [], duration: 3200 },
@@ -242,8 +265,7 @@ describe("默认歌词引擎显示与配置", () => {
         const reloaded = parseExportTtml(saved.ttml).lines;
         restoreAuxiliaryTracks(reloaded, saved.auxiliary);
         await wrapper.setProps({ lyricLines: reloaded });
-        for (const [frame] of vi.mocked(requestAnimationFrame).mock.calls.slice(frames.length))
-          frame(performance.now());
+        expect(positionsAt(1070)).toEqual([-26, -52]);
         expect(wrapper.findAll(".lp-roman-range").map((group) => group.html())).toEqual(html);
         await wrapper.setProps({ showWordRomanization: false });
         expect(wrapper.findAll(".lp-roman-range")).toHaveLength(0);

@@ -1,5 +1,5 @@
 diff --git a/dist/index.d.mts b/dist/index.d.mts
-index e49d596..9095fa7 100644
+index e49d596..6bdcc4f 100644
 --- a/dist/index.d.mts
 +++ b/dist/index.d.mts
 @@ -41,6 +41,8 @@ interface LyricLine {
@@ -11,11 +11,66 @@ index e49d596..9095fa7 100644
    /** 句子的起始时间（毫秒） */
    startTime: number;
    /** 句子的结束时间（毫秒） */
+@@ -381,8 +383,8 @@ declare class LyricRenderer {
+   private cachedAlphaKeys;
+   /** 模糊缓存 */
+   private cachedBlurKeys;
+-  /** --t 时间缓存 */
+-  private cachedTimeString;
++  /** 逐字遮罩已同步的时间 */
++  private cachedMaskTime;
+   /** 激活行在容器中的对齐位置（0~1） */
+   private alignPosition;
+   /** 歌词行水平对齐方式 */
 diff --git a/dist/index.mjs b/dist/index.mjs
-index a23b2b8..9c6690e 100644
+index a23b2b8..df7962f 100644
 --- a/dist/index.mjs
 +++ b/dist/index.mjs
-@@ -1308,7 +1308,15 @@ const measureAndApplyWordMasks = (wordMeasurements, fadeRatio, lines) => {
+@@ -1246,6 +1246,20 @@ const buildEmphasizedChunk = (atoms, mainDiv, measurements, animTargets, isLastW
+ 	});
+ };
+ /**
++* 将时间限制在逐字渐变的行程内，只移动位置发生变化的遮罩
++* @param measurement - 单词节点与测量结果
++* @param time - 播放时间（毫秒）
++*/
++const updateWordMask = (measurement, time) => {
++	measurement.time = time;
++	if (measurement.start === void 0) return;
++	const progress = Math.max(0, Math.min(1, (time - measurement.start) / measurement.duration));
++	const x = measurement.padding - measurement.travel * (1 - progress);
++	if (x === measurement.maskX) return;
++	measurement.maskX = x;
++	measurement.element.style.maskPosition = `${x}px 0px`;
++};
++/**
+ * 测量所有单词的宽度并设置 CSS 掩码
+ * 采用读写分离策略：第一遍批量读取所有 DOM 尺寸（触发一次回流），
+ * 第二遍批量写入所有 CSS mask 样式（零回流），避免逐词读写交替导致的 N 次强制回流
+@@ -1291,24 +1305,32 @@ const measureAndApplyWordMasks = (wordMeasurements, fadeRatio, lines) => {
+ 			const preRoll = Math.min(80, wordDuration * .3);
+ 			const adjustedStart = Math.min(wordData.startTime, Math.max(lineStart, wordData.startTime - preRoll));
+ 			const adjustedDuration = Math.max(1, wordData.endTime - adjustedStart);
+-			const startPos = padding - totalMaskWidth;
+-			const endPos = padding;
+-			const speed = totalMaskWidth / adjustedDuration;
+-			const maskPosition = Number.isFinite(speed) ? `clamp(${startPos}px,calc(${startPos}px + (var(--t,${lineStart}) - ${adjustedStart}) * ${speed}px),${endPos}px) 0px,left top` : `${startPos}px 0px,left top`;
+-			const maskKey = maskImage + maskSize + maskPosition;
++			measurement.start = adjustedStart;
++			measurement.duration = adjustedDuration;
++			measurement.padding = padding;
++			measurement.travel = totalMaskWidth;
++			updateWordMask(measurement, measurement.time ?? lineStart);
++			const maskKey = maskImage + maskSize;
+ 			if (measurement.maskKey === maskKey) continue;
+ 			measurement.maskKey = maskKey;
+ 			const style = measurement.element.style;
+ 			style.setProperty("mask-image", maskImage);
+ 			style.setProperty("mask-size", maskSize);
+ 			style.setProperty("mask-repeat", "no-repeat");
+-			style.setProperty("mask-position", maskPosition);
+ 		}
+ 	}
  };
  //#endregion
  //#region src/engine/line-builder.ts
@@ -32,7 +87,7 @@ index a23b2b8..9c6690e 100644
  const buildMainLayer = (line, mainDiv, options, isStatic, showWordRoman) => {
  	if (isStatic) {
  		mainDiv.appendChild(document.createTextNode(line.words.map((w) => w.word).join("")));
-@@ -1318,6 +1326,76 @@ const buildMainLayer = (line, mainDiv, options, isStatic, showWordRoman) => {
+@@ -1318,6 +1340,76 @@ const buildMainLayer = (line, mainDiv, options, isStatic, showWordRoman) => {
  			animTargets: []
  		};
  	}
@@ -109,6 +164,65 @@ index a23b2b8..9c6690e 100644
  	const result = buildWordSpans(line.words, mainDiv, {
  		enableEmphasizeEffect: options.enableEmphasizeEffect,
  		emphasizeMinDuration: options.emphasizeMinDuration,
+@@ -1749,8 +1841,8 @@ var LyricRenderer = class {
+ 	cachedAlphaKeys = [];
+ 	/** 模糊缓存 */
+ 	cachedBlurKeys = [];
+-	/** --t 时间缓存 */
+-	cachedTimeString = "";
++	/** 逐字遮罩已同步的时间 */
++	cachedMaskTime = -1;
+ 	/** 激活行在容器中的对齐位置（0~1） */
+ 	alignPosition = DEFAULTS.alignPosition;
+ 	/** 歌词行水平对齐方式 */
+@@ -1972,7 +2064,7 @@ var LyricRenderer = class {
+ 		this.bgExpandValues = new Float64Array(lineCount);
+ 		this.cachedBgKeys = new Array(lineCount).fill("");
+ 		this.cachedTransforms = new Array(lineCount).fill("");
+-		this.cachedTimeString = "";
++		this.cachedMaskTime = -1;
+ 		this.cachedTransformInputs = new Float64Array(lineCount * 2).fill(NaN);
+ 		this.lineWillChange = new Array(lineCount).fill(false);
+ 		this.lineCulled = new Array(lineCount).fill(false);
+@@ -2219,7 +2311,7 @@ var LyricRenderer = class {
+ 		this.cachedAlphaKeys.fill("");
+ 		this.cachedBlurKeys.fill("");
+ 		this.cachedBgKeys.fill("");
+-		this.cachedTimeString = "";
++		this.cachedMaskTime = -1;
+ 		const lineCount = this.lines.length;
+ 		for (let i = 0; i < lineCount; i++) {
+ 			const lineEl = this.lineElements[i];
+@@ -2241,9 +2333,10 @@ var LyricRenderer = class {
+ 			}
+ 		}
+ 		if (this.enableWordHighlight && this.lastProcessedTime >= 0) {
+-			const timeStr = String(this.lastProcessedTime);
+-			this.cachedTimeString = timeStr;
+-			for (const lineIdx of this.activeLineSet) this.lineElements[lineIdx]?.style.setProperty("--t", timeStr);
++			this.cachedMaskTime = this.lastProcessedTime;
++			for (const lineIdx of this.activeLineSet) {
++				for (const word of this.wordMeasurements[lineIdx]) updateWordMask(word, this.lastProcessedTime);
++			}
+ 		}
+ 		this.snapVisualState();
+ 		this.calculateLayout(false);
+@@ -2529,11 +2622,10 @@ var LyricRenderer = class {
+ 		if (playTime >= 0 && playTime !== this.lastProcessedTime) {
+ 			if (this.processTime(playTime)) this.needsFullSync = true;
+ 		}
+-		if (this.enableWordHighlight && playTime >= 0) {
+-			const timeStr = String(playTime);
+-			if (timeStr !== this.cachedTimeString) {
+-				this.cachedTimeString = timeStr;
+-				for (const lineIdx of this.activeLineSet) this.lineElements[lineIdx]?.style.setProperty("--t", timeStr);
++		if (this.enableWordHighlight && playTime >= 0 && playTime !== this.cachedMaskTime) {
++			this.cachedMaskTime = playTime;
++			for (const lineIdx of this.activeLineSet) {
++				for (const word of this.wordMeasurements[lineIdx]) updateWordMask(word, playTime);
+ 			}
+ 		}
+ 		const viewHeight = this.containerHeight;
 diff --git a/dist/style.css b/dist/style.css
 index 02c947c..c5e87a1 100644
 --- a/dist/style.css
