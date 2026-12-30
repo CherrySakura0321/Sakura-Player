@@ -51,6 +51,7 @@ jobs:
             jq -e --argjson id "$id" --arg digest "sha256:$hash" --arg sha "$BUILD_COMMIT" '.artifacts[] | select(.id==$id) | .expired==false and .digest==$digest and .workflow_run.head_sha==$sha' "$RUNNER_TEMP/list.json"
             gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$id.zip"
             echo "$hash  $id.zip" | sha256sum -c -
+            mkdir -p "artifacts/$id"
             unzip -q "$id.zip" -d "artifacts/$id"
           done <<'IDS'
           18230316594 cbcf5e657e81dae3eedfac085046743c8193cf13173cc85abbeb2caac58814f7
